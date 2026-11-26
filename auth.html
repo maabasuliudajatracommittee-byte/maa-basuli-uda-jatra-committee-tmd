@@ -1304,12 +1304,10 @@ input:focus{border-color:#bd965b;box-shadow:0 0 0 4px rgba(223,189,120,.2)}
     }
 
 
+    // Always send password recovery to the live GitHub Pages site.
+    // Do not use window.location.origin here: during local testing it becomes localhost.
     const redirectUrl =
-      window.location.origin +
-      window.location.pathname.replace(
-        "auth.html",
-        "reset-password.html"
-      );
+      "https://maabasuliudajatracommittee-byte.github.io/maa-basuli-uda-jatra-committee-tmd/reset-password.html";
 
 
     const {
