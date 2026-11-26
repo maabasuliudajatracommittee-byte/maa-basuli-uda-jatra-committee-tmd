@@ -245,6 +245,232 @@
       .login-support { margin-top: 14px; padding: 12px; }
     }
 
+  
+    /* ===== Premium Auth Redesign: visual layer only; auth markup and JS unchanged ===== */
+    :root{
+      --auth-ink:#17213a;
+      --auth-navy:#101a36;
+      --auth-navy2:#1c2c52;
+      --auth-gold:#e9bd65;
+      --auth-gold2:#fff0bd;
+      --auth-cream:#fffaf0;
+      --auth-rust:#9b3d1d;
+    }
+    html{background:#101a36}
+    body{
+      color:var(--auth-ink);
+      font-family:Inter, "Noto Sans Oriya", "Nirmala UI", Arial, sans-serif;
+      background:
+        radial-gradient(ellipse at 12% 12%,rgba(255,225,157,.26),transparent 28%),
+        radial-gradient(ellipse at 88% 72%,rgba(86,119,183,.22),transparent 34%),
+        linear-gradient(145deg,#101a36 0%,#1b2c51 48%,#0e1830 100%);
+    }
+    body::before{
+      opacity:.22;
+      background-image:
+        radial-gradient(circle at 12% 15%,#f6d58e 0 1px,transparent 2px),
+        radial-gradient(circle at 82% 24%,#fff0bd 0 1px,transparent 2px),
+        radial-gradient(circle at 70% 78%,#d9a94e 0 1px,transparent 2px);
+      background-size:52px 52px,74px 74px,64px 64px;
+    }
+    .top{
+      padding:17px 20px;
+      background:linear-gradient(110deg,#0b142b 0%,#24385f 48%,#111b35 100%);
+      border-bottom:1px solid rgba(242,205,126,.8);
+      box-shadow:0 10px 32px rgba(0,0,0,.28);
+    }
+    .top:before,.top:after{color:#f3d58f;top:25px;font-size:20px;letter-spacing:5px}
+    .brand-row{gap:15px}
+    .brand-logo{
+      width:66px;height:66px;
+      border:2px solid #f5d58d;
+      box-shadow:0 0 0 5px rgba(245,213,141,.12),0 8px 24px rgba(0,0,0,.35);
+    }
+    .top h1{
+      color:#fff1c8;font-size:clamp(19px,2.2vw,28px);
+      font-weight:800;letter-spacing:.35px;
+      text-shadow:0 2px 14px rgba(0,0,0,.35);
+    }
+    .top p{color:#e7d8b5;font-size:12px;letter-spacing:.6px}
+    .page-wrap{
+      width:min(1160px,94%);
+      display:grid;
+      grid-template-columns:minmax(0,1.08fr) minmax(370px,.92fr);
+      grid-template-rows:auto auto;
+      align-items:center;
+      align-content:center;
+      column-gap:clamp(24px,4vw,58px);
+      row-gap:18px;
+      padding:clamp(30px,5vh,62px) 0;
+      margin:0 auto;
+    }
+    .photo-strip{
+      grid-column:1;grid-row:1 / span 2;
+      display:grid;grid-template-columns:1fr;
+      gap:18px;margin:0;align-self:stretch;
+    }
+    .photo-card{
+      height:clamp(220px,34vh,390px);
+      border:1px solid rgba(246,218,157,.82);
+      border-radius:26px;
+      box-shadow:0 22px 48px rgba(0,0,0,.32),0 0 0 6px rgba(255,255,255,.045);
+      background:#26385d;
+    }
+    .photo-card:first-child{min-height:240px}
+    .photo-card:nth-child(2){height:clamp(190px,27vh,300px)}
+    .photo-card img{transition:transform .7s ease;filter:saturate(1.06) contrast(1.03)}
+    .photo-card:hover img{transform:scale(1.035)}
+    .photo-card:after{
+      background:linear-gradient(0deg,rgba(8,17,37,.78),transparent 62%),
+                 linear-gradient(135deg,rgba(236,192,103,.10),transparent 45%);
+    }
+    .photo-label{
+      left:18px;bottom:16px;font-size:13px;
+      padding:8px 13px;border-radius:30px;
+      background:rgba(10,20,43,.72);
+      border:1px solid rgba(246,218,157,.48);
+      backdrop-filter:blur(8px);
+    }
+    .card{
+      grid-column:2;grid-row:1;
+      width:100%;max-width:540px;
+      padding:clamp(25px,3vw,38px);
+      border:1px solid rgba(236,195,112,.65);
+      border-radius:28px;
+      background:linear-gradient(145deg,rgba(255,255,255,.99),rgba(255,248,231,.97));
+      box-shadow:0 28px 70px rgba(0,0,0,.32),inset 0 1px 0 #fff;
+      backdrop-filter:blur(16px);
+    }
+    .card:before{
+      width:62px;height:62px;margin:-58px auto 15px;
+      font-size:27px;
+      background:linear-gradient(145deg,#fff5d8,#e9bd65);
+      border:3px solid #fff;
+      box-shadow:0 8px 22px rgba(15,26,52,.18);
+    }
+    .tabs{
+      padding:5px;gap:5px;margin-bottom:24px;
+      border-radius:15px;background:#eee9df;
+      border:1px solid #e3d8c5;
+    }
+    .tab{
+      padding:13px 12px;border-radius:11px;
+      color:#536078;background:transparent;
+      font-size:14px;transition:all .2s ease;
+    }
+    .tab.active{
+      color:#fff;background:linear-gradient(110deg,#18294d,#304a75);
+      box-shadow:0 5px 14px rgba(20,39,74,.24);
+    }
+    h2{
+      color:#1c3156;font-size:25px;font-weight:800;
+      letter-spacing:-.4px;margin-bottom:22px;
+    }
+    label{
+      color:#263754;font-size:13px;font-weight:750;
+      margin:16px 0 7px;
+    }
+    input{
+      padding:14px 15px;border:1px solid #d9d6ce;
+      border-radius:12px;background:#fff;
+      color:#17213a;font-size:14px;
+      transition:border-color .2s,box-shadow .2s;
+    }
+    input::placeholder{color:#9aa1ad}
+    input:focus{
+      border-color:#b78a3d;
+      box-shadow:0 0 0 4px rgba(218,177,96,.17);
+    }
+    .forgot{
+      color:#8c5d19;font-weight:700;font-size:13px;
+    }
+    .main-btn{
+      margin-top:23px;padding:15px 16px;border-radius:12px;
+      background:linear-gradient(110deg,#18294d,#304a75 65%,#9b7434);
+      box-shadow:0 9px 20px rgba(23,42,77,.22);
+      font-size:15px;letter-spacing:.2px;
+      transition:transform .2s,box-shadow .2s,filter .2s;
+    }
+    .main-btn:hover{
+      background:linear-gradient(110deg,#101d39,#263e68 65%,#87652f);
+      transform:translateY(-1px);
+      box-shadow:0 12px 24px rgba(23,42,77,.28);
+    }
+    .back{margin-top:20px}
+    .back a{color:#334d78;font-size:14px;font-weight:800}
+    .login-support{
+      grid-column:2;grid-row:2;
+      width:100%;max-width:540px;margin:0;
+      padding:14px 16px;
+      color:#f9e9c2;line-height:1.65;
+      background:linear-gradient(110deg,rgba(20,34,64,.94),rgba(39,58,91,.94));
+      border:1px solid rgba(236,195,112,.72);
+      border-radius:15px;
+      box-shadow:0 12px 28px rgba(0,0,0,.2);
+    }
+    .login-support .support-title,
+    .login-support .support-odia{font-size:12px}
+    .message{border-radius:12px;padding:13px 15px}
+    .note{
+      color:#5e4a25;background:#fff5d9;
+      border-left:4px solid #c49a4c;border-radius:10px;
+    }
+    .footer{
+      color:#e9dfc8;
+      background:linear-gradient(110deg,#0b142b,#1c2d50,#0b142b);
+      border-top:1px solid rgba(242,205,126,.75);
+      padding:19px 15px;
+    }
+    .footer strong{color:#fff0c6;font-size:15px}
+    .footer span{color:#d7c9a9}
+    @media(max-width:760px){
+      .top{padding:13px 12px 15px}
+      .top:before,.top:after{font-size:13px;letter-spacing:1px;top:20px}
+      .brand-row{gap:10px}
+      .brand-logo{width:49px;height:49px}
+      .top h1{font-size:16px}
+      .top p{font-size:10px}
+      .page-wrap{
+        width:min(520px,92%);
+        display:flex;flex-direction:column;
+        gap:0;padding:30px 0 25px;
+      }
+      .photo-strip{
+        width:100%;grid-template-columns:1fr 1fr;
+        gap:10px;margin:0 0 -30px;z-index:1;
+      }
+      .photo-card,.photo-card:first-child,.photo-card:nth-child(2){
+        height:clamp(125px,21vh,185px);min-height:0;
+        border-radius:17px;border-width:2px;
+      }
+      .photo-label{font-size:10px;left:8px;bottom:8px;padding:5px 8px}
+      .card{
+        width:100%;max-width:470px;
+        padding:24px 20px 22px;border-radius:22px;
+      }
+      .card:before{width:50px;height:50px;margin:-46px auto 12px;font-size:22px}
+      h2{font-size:21px;margin-bottom:18px}
+      .tabs{margin-bottom:19px}
+      .tab{padding:11px 8px;font-size:13px}
+      label{margin-top:13px}
+      input{padding:13px}
+      .main-btn{padding:14px;margin-top:19px}
+      .login-support{
+        width:100%;max-width:470px;margin:14px 0 0;
+        padding:12px 10px;border-radius:13px;
+      }
+      .login-support .support-title,.login-support .support-odia{font-size:11px}
+      .footer{padding:16px 10px}
+      .footer strong{font-size:13px}
+      .footer span{font-size:10px}
+    }
+    @media(max-width:380px){
+      .top h1{font-size:14px}
+      .top p{font-size:9px}
+      .photo-card,.photo-card:first-child,.photo-card:nth-child(2){height:118px}
+      .card{padding-left:16px;padding-right:16px}
+    }
+
   </style>
 </head>
 
