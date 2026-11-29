@@ -6304,6 +6304,57 @@ html,body{background:#fff!important;font-family:Arial,Helvetica,sans-serif!impor
 @media(max-width:380px){.id-card .id-header{grid-template-columns:56px minmax(0,1fr) 48px!important;column-gap:4px!important;padding:6px!important;height:108px!important;min-height:108px!important;flex-basis:108px!important}.id-card .id-header>.logo,.id-card .id-header .logo{width:53px!important;height:53px!important;max-width:53px!important;max-height:53px!important}.id-card .id-header:before,.id-card .id-header:after{width:45px!important;height:52px!important;right:5px!important}.id-card .committee-title .odia{font-size:11px!important}.id-card .committee-title .english{font-size:10px!important}.id-card .committee-title .location{font-size:8px!important}.id-card .profile-photo-frame{height:148px!important}.id-card .card-lower-grid{grid-template-columns:minmax(0,1fr) 96px!important;gap:6px!important}.id-card .info-row{grid-template-columns:22px minmax(56px,35%) 5px minmax(0,1fr)!important;gap:3px!important}.id-card .info-icon{width:21px!important;height:21px!important;min-width:21px!important;font-size:12px!important}.id-card .info-label,.id-card .info-value{font-size:9px!important}.id-card .qr-area img,.id-card .qr-area .qr{width:86px!important;height:86px!important}.id-card .secretary-issued{font-size:7px!important}}
 @media print{html,body{background:#fff!important;margin:0!important;padding:0!important}.print-id-page,.pdf-page{width:190mm!important;height:277mm!important;min-height:277mm!important;max-height:277mm!important;padding:0!important;margin:0 auto!important;overflow:hidden!important;display:flex!important;align-items:stretch!important;justify-content:center!important;break-after:page!important;page-break-after:always!important}.id-card{box-sizing:border-box!important;width:190mm!important;height:277mm!important;min-height:277mm!important;max-height:277mm!important;max-width:none!important;border-radius:8mm!important;overflow:hidden!important;break-inside:avoid!important;page-break-inside:avoid!important;box-shadow:none!important}.id-card .id-header{grid-template-columns:29mm minmax(0,1fr) 25mm!important;column-gap:2mm!important;height:35mm!important;min-height:35mm!important;max-height:35mm!important;flex-basis:35mm!important;padding:2mm 3mm!important}.id-card .id-header>.logo,.id-card .id-header .logo{width:25mm!important;height:25mm!important;max-width:25mm!important;max-height:25mm!important}.id-card .id-header:before,.id-card .id-header:after{width:23mm!important;height:26mm!important;right:2mm!important}.id-card .committee-title .odia{font-size:5mm!important}.id-card .committee-title .english{font-size:4.5mm!important}.id-card .committee-title .location{font-size:3mm!important}.id-card .id-body{padding:3mm 5mm 4mm!important}.id-card .card-title{font-size:6mm!important;padding:2mm 8mm!important;margin-bottom:4mm!important}.id-card .profile-grid{grid-template-columns:65mm minmax(0,1fr)!important;gap:5mm!important;margin-bottom:4mm!important;min-height:58mm!important}.id-card .profile-photo-frame{width:60mm!important;height:58mm!important}.id-card .member-name{font-size:8mm!important}.id-card .designation{font-size:4.8mm!important}.id-card .member-id-line{padding:2mm 3mm!important}.id-card .member-id-line>span:first-child{font-size:4mm!important}.id-card .member-id-badge{font-size:5.5mm!important;min-width:28mm!important}.id-card .card-lower-grid{grid-template-columns:minmax(0,1fr) 48mm!important;gap:4mm!important;padding-top:3mm!important}.id-card .info-row{grid-template-columns:9mm 34mm 3mm minmax(0,1fr)!important;gap:1.5mm!important;font-size:3.8mm!important;padding:2.4mm 0!important}.id-card .info-icon{width:8mm!important;height:8mm!important;min-width:8mm!important;font-size:4mm!important}.id-card .info-label,.id-card .info-value{font-size:3.7mm!important}.id-card .details-list .info-row:nth-of-type(4) .info-value{-webkit-line-clamp:3!important;max-height:3.75em!important}.id-card .qr-area img,.id-card .qr-area .qr{width:40mm!important;height:40mm!important}.id-card .secretary-signature{width:34mm!important;height:12mm!important}.id-card .secretary-issued{font-size:2.8mm!important}.id-card .id-footer{font-size:3mm!important;padding:2mm!important}}
 
+
+/* FINAL POLISH: compact true ID-card proportions + matching curved gold header/footer */
+.id-card{
+  min-height:0!important;height:auto!important;max-height:none!important;
+  box-shadow:inset 0 0 0 2px rgba(255,226,135,.95),0 8px 22px rgba(35,20,10,.16)!important;
+  border:5px solid #c99b27!important;border-radius:28px!important;
+}
+.id-card .id-header{
+  position:relative!important;overflow:hidden!important;border-bottom:0!important;
+  isolation:isolate!important;
+}
+.id-card .id-header:after{
+  content:""!important;position:absolute!important;left:-3%!important;bottom:-1px!important;
+  width:106%!important;height:18px!important;background:#fffaf0!important;
+  border-top:4px solid #d7b34a!important;border-radius:55% 55% 0 0 / 100% 100% 0 0!important;
+  z-index:1!important;pointer-events:none!important;
+}
+.id-card .id-header>.logo{position:relative!important;z-index:3!important;object-fit:contain!important;object-position:center!important;}
+.id-card .committee-title{z-index:2!important;}
+.id-card .id-body{flex:0 0 auto!important;min-height:0!important;padding-bottom:12px!important;}
+.id-card .profile-grid{min-height:0!important;margin-bottom:12px!important;}
+.id-card .card-lower-grid{min-height:0!important;}
+.id-card .id-footer{
+  position:relative!important;overflow:hidden!important;isolation:isolate!important;
+  border-top:0!important;padding:17px 10px 10px!important;
+  background:linear-gradient(110deg,#710819,#9b0719,#710819)!important;
+}
+.id-card .id-footer:before{
+  content:""!important;position:absolute!important;left:-3%!important;top:-13px!important;
+  width:106%!important;height:25px!important;background:#fffaf0!important;
+  border-bottom:4px solid #d7b34a!important;border-radius:0 0 55% 55% / 0 0 100% 100%!important;
+  z-index:0!important;pointer-events:none!important;
+}
+.id-card .id-footer{z-index:0!important;}
+.id-card .details-list .info-row:nth-of-type(4) .info-value{
+  white-space:normal!important;display:-webkit-box!important;-webkit-box-orient:vertical!important;
+  -webkit-line-clamp:3!important;line-clamp:3!important;overflow:hidden!important;
+  overflow-wrap:anywhere!important;max-height:3.75em!important;line-height:1.25!important;
+}
+@media screen and (max-width:600px){
+  .id-card{min-height:0!important;height:auto!important;max-height:none!important;}
+  .id-card .id-header:after{height:15px!important;}
+  .id-card .id-body{padding-bottom:10px!important;}
+  .id-card .id-footer{padding-top:15px!important;}
+}
+@media print{
+  .id-card{height:auto!important;min-height:0!important;max-height:none!important;}
+  .id-card .id-header:after{background:#fffaf0!important;}
+  .id-card .id-footer:before{background:#fffaf0!important;}
+}
+
 </style></head><body>${cards}<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script><script>
       window.addEventListener('load',async()=>{try{const imgs=[...document.images];await Promise.all(imgs.map(im=>im.complete?Promise.resolve():new Promise(r=>{im.onload=r;im.onerror=r})));await new Promise(r=>setTimeout(r,500));document.getElementById('pdf-status')?.remove();const {jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});const pages=[...document.querySelectorAll('.id-card')];for(let i=0;i<pages.length;i++){const canvas=await html2canvas(pages[i],{scale:1.6,useCORS:true,allowTaint:false,backgroundColor:null,logging:false});const img=canvas.toDataURL('image/jpeg',0.94);if(i)pdf.addPage('a4','portrait');pdf.addImage(img,'JPEG',8,8,194,281,undefined,'FAST');}pdf.save('Maa-Basuli-All-Member-ID-Cards.pdf');}catch(e){console.error(e);alert('PDF download failed. Please try again or use browser Print > Save as PDF.');}});
       <\/script><p id="pdf-status" style="position:fixed;top:8px;left:0;right:0;text-align:center;background:#fff;padding:8px;font:14px Arial">Preparing all member ID cards PDF…</p></body></html>`;
