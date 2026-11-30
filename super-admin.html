@@ -6319,7 +6319,7 @@ body{display:block!important;overflow-x:hidden!important;}
   }
 }
 
-/* MOBILE HEADER NAME VISIBILITY FIX ONLY */
+/* MOBILE HEADER: committee name centered exactly between both logos */
 @media screen and (max-width:600px){
   .id-card .id-header .committee-title{
     left:50%!important;
@@ -6328,15 +6328,15 @@ body{display:block!important;overflow-x:hidden!important;}
     width:calc(100% - 144px)!important;
     max-width:calc(100% - 144px)!important;
     transform:translate(-50%,-50%)!important;
-    overflow:visible!important;
-    z-index:4!important;
     text-align:center!important;
+    overflow:visible!important;
     box-sizing:border-box!important;
+    z-index:4!important;
   }
-  .id-card .id-header .committee-title .odia{
-    font-size:clamp(11px,3.2vw,15px)!important;
-    line-height:1.2!important;
-    white-space:nowrap!important;
+  .id-card .id-header .committee-title .odia,
+  .id-card .id-header .committee-title .english,
+  .id-card .id-header .committee-title .location{
+    text-align:center!important;
   }
   .id-card .id-header .committee-title .english{
     display:block!important;
@@ -6345,13 +6345,6 @@ body{display:block!important;overflow-x:hidden!important;}
     color:#fff!important;
     font-size:clamp(10px,3vw,14px)!important;
     font-weight:800!important;
-    line-height:1.2!important;
-    white-space:nowrap!important;
-    overflow:visible!important;
-    margin-top:3px!important;
-  }
-  .id-card .id-header .committee-title .location{
-    font-size:clamp(8px,2.3vw,11px)!important;
     line-height:1.2!important;
     white-space:nowrap!important;
     margin-top:3px!important;
