@@ -1953,11 +1953,14 @@ async function checkSuperAdmin(){
     return;
   }
 
-  const {
-    data,
-    error
-  } =
-    await supabaseClient
+  // Retry role verification before taking any redirect action.
+  // A temporary Supabase/network error must not send an active
+  // Super Admin session to the public homepage.
+  let roleResult = null;
+
+  for(let attempt = 0; attempt < 3; attempt++){
+
+    roleResult = await supabaseClient
       .from("user_roles")
       .select("role")
       .eq(
@@ -1966,22 +1969,36 @@ async function checkSuperAdmin(){
       )
       .maybeSingle();
 
+    if(!roleResult.error && roleResult.data){
+      break;
+    }
+
+    if(attempt < 2){
+      await new Promise(resolve => setTimeout(resolve, 800));
+    }
+  }
+
+  const { data, error } = roleResult || {};
+
   if(error){
 
     alert(
-      "Unable to verify account role."
+      "Super Admin role verification failed. Please try again."
     );
-
-    window.location.href =
-      "index.html";
 
     return;
   }
 
-  if(
-    !data ||
-    data.role !== "super_admin"
-  ){
+  if(!data){
+
+    alert(
+      "Super Admin role record could not be verified. Please refresh and try again."
+    );
+
+    return;
+  }
+
+  if(data.role !== "super_admin"){
 
     alert(
       "Access denied. Super Admin only."
