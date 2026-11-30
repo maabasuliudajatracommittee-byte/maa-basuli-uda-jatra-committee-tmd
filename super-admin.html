@@ -6318,6 +6318,32 @@ body{display:block!important;overflow-x:hidden!important;}
     box-sizing:border-box !important;
   }
 }
+
+/* MOBILE HEADER NAME VISIBILITY FIX ONLY */
+@media screen and (max-width:600px){
+  .id-card .id-header .committee-title{
+    left:72px!important;
+    right:60px!important;
+    width:auto!important;
+    max-width:none!important;
+    overflow:visible!important;
+    z-index:4!important;
+    text-align:center!important;
+  }
+  .id-card .id-header .committee-title .english{
+    display:block!important;
+    visibility:visible!important;
+    opacity:1!important;
+    color:#fff!important;
+    font-size:clamp(9px,2.7vw,13px)!important;
+    font-weight:800!important;
+    line-height:1.2!important;
+    white-space:normal!important;
+    overflow:visible!important;
+    overflow-wrap:anywhere!important;
+    margin-top:3px!important;
+  }
+}
 </style>
 </head><body><h2 class="collage-title">${collageEscape(title)} — ${list.length} Members</h2><main>${cards}</main>${forPrint?`<script>window.addEventListener('load',()=>{const imgs=[...document.images];Promise.all(imgs.map(i=>i.complete?Promise.resolve():new Promise(r=>{i.onload=r;i.onerror=r}))).then(()=>setTimeout(()=>window.print(),1000));});<\\/script>`:''}</body></html>`;
 }
