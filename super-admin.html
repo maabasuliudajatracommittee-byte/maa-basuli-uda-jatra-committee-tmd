@@ -642,6 +642,27 @@
   @media(min-width:651px) and (max-width:900px){.control-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
 </style>
 
+
+<style id="committee-header-true-center-fix">
+/* Only center the committee title within the full ID-card header. */
+.id-card .id-header { position: relative !important; }
+.id-card .id-header .committee-title {
+  position: absolute !important;
+  left: 50% !important;
+  right: auto !important;
+  top: 50% !important;
+  bottom: auto !important;
+  transform: translate(-50%, -50%) !important;
+  width: calc(100% - 150px) !important;
+  max-width: calc(100% - 150px) !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  text-align: center !important;
+  z-index: 2 !important;
+}
+</style>
+
 </head>
 
 <body>
