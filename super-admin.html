@@ -6307,24 +6307,36 @@ body{display:block!important;overflow-x:hidden!important;}
 @media(max-width:600px){.id-card.theme-core-committee .member-id-line{gap:3px!important;padding:5px 4px!important}.id-card.theme-core-committee .member-id-line>span:first-child{font-size:clamp(8px,2.2vw,11px)!important}.id-card.theme-core-committee .member-id-badge{font-size:clamp(10px,3.2vw,16px)!important;padding:4px 3px!important;letter-spacing:0!important;}}
 </style>
 <style id="mobile-committee-header-center-only">
-/* Mobile only: change committee-title position; preserve existing text sizes and all card styling */
+/* Mobile only: committee title centered in header; preserve exactly three single-line rows */
 @media screen and (max-width:600px){
   .id-card .id-header .committee-title{
     position:absolute!important;
-    left:0!important;
+    left:50%!important;
     right:auto!important;
     top:50%!important;
     bottom:auto!important;
-    width:100%!important;
-    max-width:100%!important;
+    width:64%!important;
+    max-width:64%!important;
     min-width:0!important;
     margin:0!important;
-    padding:0 76px!important;
-    box-sizing:border-box!important;
-    transform:translateY(-50%)!important;
+    padding:0!important;
+    transform:translate(-50%,-50%)!important;
+    display:block!important;
     text-align:center!important;
+    box-sizing:border-box!important;
     overflow:visible!important;
     z-index:2!important;
+  }
+  .id-card .id-header .committee-title .odia,
+  .id-card .id-header .committee-title .english,
+  .id-card .id-header .committee-title .location{
+    display:block!important;
+    width:100%!important;
+    text-align:center!important;
+    white-space:nowrap!important;
+    word-break:normal!important;
+    overflow-wrap:normal!important;
+    box-sizing:border-box!important;
   }
 }
 </style>
