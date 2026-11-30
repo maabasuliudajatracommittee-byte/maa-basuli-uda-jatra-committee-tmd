@@ -2223,12 +2223,26 @@ function openPage(page){
 
 function openInternalSection(id){
 
+  const target=document.getElementById(id);
+  if(!target){ return; }
+
+  // Add one browser-history entry when entering the first internal section.
+  // This makes the Android/mobile Back button return to this dashboard view.
+  const sectionAlreadyOpen = !!document.querySelector('.internal-management-section.section-open');
+  if(!sectionAlreadyOpen){
+    const currentState = window.history.state || {};
+    if(!currentState.superAdminInternalSection){
+      window.history.pushState(
+        Object.assign({}, currentState, {superAdminInternalSection:true}),
+        '',
+        window.location.href
+      );
+    }
+  }
+
   document.querySelectorAll('.internal-management-section').forEach(function(section){
     section.classList.remove('section-open');
   });
-
-  const target=document.getElementById(id);
-  if(!target){ return; }
 
   /* Keep the Super Admin header visible, but hide the main dashboard content.
      The selected management module is shown by itself. */
@@ -2245,7 +2259,14 @@ function openInternalSection(id){
   if(id === 'sponsorshipApplications'){ loadSponsorshipApplications(); }
 }
 
-function closeInternalSection(){
+function closeInternalSection(fromPopState){
+  // For the on-screen Back button, consume the history entry so that the
+  // browser and Android Back buttons behave consistently.
+  if(!fromPopState && window.history.state && window.history.state.superAdminInternalSection){
+    window.history.back();
+    return;
+  }
+
   document.querySelectorAll('.internal-management-section').forEach(function(section){
     section.classList.remove('section-open');
   });
@@ -2259,6 +2280,14 @@ function closeInternalSection(){
 
   window.scrollTo({top:0, behavior:'smooth'});
 }
+
+// Android/mobile browser Back while an internal section is open returns to
+// the Super Admin dashboard without logging out or leaving this page.
+window.addEventListener('popstate', function(){
+  if(document.querySelector('.internal-management-section.section-open')){
+    closeInternalSection(true);
+  }
+});
 
 function scrollToSection(id){
 
