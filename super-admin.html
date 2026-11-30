@@ -3124,18 +3124,6 @@ body{display:block!important;overflow-x:hidden!important;}
   .id-card>.id-body{height:auto!important;min-height:0!important;}
 }
 
-
-/* FINAL: identical, clean Member ID typography on every designation */
-.id-card .member-id-badge{
-  font-family:Arial,Helvetica,sans-serif!important;
-  font-size:19px!important;
-  font-weight:800!important;
-  letter-spacing:.35px!important;
-  line-height:1.1!important;
-}
-@media(max-width:600px){
-  .id-card .member-id-badge{font-size:15px!important;letter-spacing:.2px!important;}
-}
 </style></head><body><div class="toolbar"><button onclick="window.print()">🖨️ Download / Print ID Card</button><button onclick="window.close()">Close</button></div>
 <article class="id-card ${roleTheme}">
 <header class="id-header"><img class="logo" src="${logoSrc}" onerror="this.onerror=null;this.src='${fallbackLogo}'" alt="Maa Basuli Committee Logo"><div class="committee-title"><div class="odia">ମା' ବାସୁଳୀ ଉଡ଼ା ଯାତ୍ରା କମିଟି</div><div class="english">Maa Basuli Uda Jatra Committee</div><div class="location">Thakurmunda, Mayurbhanj, Odisha</div></div></header>
@@ -6310,49 +6298,21 @@ body{display:block!important;overflow-x:hidden!important;}
 .id-card.theme-core-committee .member-id-line>span:first-child{flex:0 0 auto!important;white-space:nowrap!important;font-size:clamp(9px,2.4vw,13px)!important;}
 .id-card.theme-core-committee .member-id-badge{display:inline-flex!important;flex:1 1 auto!important;min-width:0!important;max-width:none!important;width:auto!important;justify-content:center!important;white-space:nowrap!important;overflow:visible!important;text-overflow:unset!important;box-sizing:border-box!important;padding:4px 5px!important;font-size:clamp(10px,3.1vw,18px)!important;letter-spacing:0!important;line-height:1.1!important;}
 @media(max-width:600px){.id-card.theme-core-committee .member-id-line{gap:3px!important;padding:5px 4px!important}.id-card.theme-core-committee .member-id-line>span:first-child{font-size:clamp(8px,2.2vw,11px)!important}.id-card.theme-core-committee .member-id-badge{font-size:clamp(10px,3.2vw,16px)!important;padding:4px 3px!important;letter-spacing:0!important;}}
-
-/* FINAL USER REQUEST: uniform, readable Member ID on every card */
-.id-card .member-id-line{
-  display:flex!important;align-items:center!important;justify-content:space-between!important;
-  gap:8px!important;min-width:0!important;box-sizing:border-box!important;overflow:visible!important;
-}
-.id-card .member-id-line>span:first-child{
-  flex:0 0 auto!important;font-family:Arial,Helvetica,sans-serif!important;
-  font-size:15px!important;font-weight:800!important;white-space:nowrap!important;
-}
-.id-card .member-id-badge{
-  display:inline-flex!important;align-items:center!important;justify-content:center!important;
-  flex:0 1 auto!important;width:auto!important;min-width:0!important;max-width:none!important;
-  box-sizing:border-box!important;padding:5px 8px!important;border:2px solid #a87917!important;
-  border-radius:10px!important;background:linear-gradient(145deg,#fff5b7,#f2cf55,#ffe995)!important;
-  color:#073e36!important;font-family:Arial,Helvetica,sans-serif!important;
-  font-size:18px!important;font-weight:800!important;letter-spacing:.35px!important;
-  line-height:1.1!important;white-space:nowrap!important;overflow:visible!important;
-  text-overflow:clip!important;text-shadow:0 1px 0 #fff!important;
-}
-/* Mobile header title stays mathematically centered between the two logos */
-@media(max-width:600px){
-  .id-card .id-header{position:relative!important;}
-  .id-card .committee-title{
-    position:absolute!important;left:50%!important;right:auto!important;top:50%!important;
-    bottom:auto!important;transform:translate(-50%,-50%)!important;
-    width:calc(100% - 150px)!important;max-width:calc(100% - 150px)!important;
-    min-width:0!important;margin:0!important;padding:0!important;
-    text-align:center!important;display:block!important;box-sizing:border-box!important;
-    overflow:hidden!important;z-index:4!important;
+</style>
+<style id="mobile-committee-header-center-only">
+@media screen and (max-width:540px){
+  .id-card .id-header .committee-title{
+    left:50% !important;
+    right:auto !important;
+    width:calc(100% - 144px) !important;
+    max-width:calc(100% - 144px) !important;
+    transform:translate(-50%,-50%) !important;
+    text-align:center !important;
+    box-sizing:border-box !important;
   }
-  .id-card .committee-title .odia,.id-card .committee-title .english,
-  .id-card .committee-title .location{max-width:100%!important;text-align:center!important;}
-  .id-card .member-id-line{gap:5px!important;padding:5px 6px!important;}
-  .id-card .member-id-line>span:first-child{font-size:11px!important;}
-  .id-card .member-id-badge{font-size:15px!important;padding:4px 6px!important;letter-spacing:.2px!important;}
 }
-@media(max-width:380px){
-  .id-card .committee-title{width:calc(100% - 132px)!important;max-width:calc(100% - 132px)!important;}
-  .id-card .member-id-line>span:first-child{font-size:10px!important;}
-  .id-card .member-id-badge{font-size:14px!important;padding:3px 4px!important;}
-}
-</style></head><body><h2 class="collage-title">${collageEscape(title)} — ${list.length} Members</h2><main>${cards}</main>${forPrint?`<script>window.addEventListener('load',()=>{const imgs=[...document.images];Promise.all(imgs.map(i=>i.complete?Promise.resolve():new Promise(r=>{i.onload=r;i.onerror=r}))).then(()=>setTimeout(()=>window.print(),1000));});<\\/script>`:''}</body></html>`;
+</style>
+</head><body><h2 class="collage-title">${collageEscape(title)} — ${list.length} Members</h2><main>${cards}</main>${forPrint?`<script>window.addEventListener('load',()=>{const imgs=[...document.images];Promise.all(imgs.map(i=>i.complete?Promise.resolve():new Promise(r=>{i.onload=r;i.onerror=r}))).then(()=>setTimeout(()=>window.print(),1000));});<\\/script>`:''}</body></html>`;
 }
 async function generateLatest20MemberCollage(){
   document.getElementById("memberCollageOptions")?.remove();
