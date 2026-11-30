@@ -726,6 +726,31 @@ footer a{
   font-size:1.08em;
 }
 
+
+/* ===== HEADER TITLE TRUE CENTER ALIGNMENT FIX ===== */
+.id-card .id-header{position:relative!important;}
+.id-card .id-header .committee-title{
+  position:absolute!important;
+  left:50%!important;
+  right:auto!important;
+  top:50%!important;
+  bottom:auto!important;
+  transform:translate(-50%,-50%)!important;
+  width:calc(100% - 160px)!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:0!important;
+  text-align:center!important;
+  grid-column:auto!important;
+  grid-row:auto!important;
+  z-index:2!important;
+}
+@media(max-width:600px){
+  .id-card .id-header .committee-title{width:calc(100% - 145px)!important;}
+}
+@media(max-width:380px){
+  .id-card .id-header .committee-title{width:calc(100% - 125px)!important;}
+}
 </style>
 
 <style id="super-admin-matching-id-card">
