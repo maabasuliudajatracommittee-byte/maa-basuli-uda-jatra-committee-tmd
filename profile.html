@@ -1702,5 +1702,18 @@ loadSession();
 })();
 </script>
 
+
+<style id="final-header-three-column-fix">
+/* Final fix: keep the title in the middle grid column; never offset it over either logo. */
+.id-card .id-header{display:grid!important;grid-template-columns:clamp(48px,15vw,66px) minmax(0,1fr) clamp(48px,13vw,60px)!important;column-gap:7px!important;align-items:center!important;justify-content:stretch!important;position:relative!important;overflow:hidden!important;}
+.id-card .id-header>.logo,.id-card .id-header .logo{grid-column:1!important;grid-row:1!important;justify-self:center!important;position:relative!important;z-index:3!important;}
+.id-card .id-header .committee-title{position:relative!important;grid-column:2!important;grid-row:1!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;padding:0!important;text-align:center!important;overflow:hidden!important;z-index:2!important;}
+.id-card .id-header .committee-title .odia,.id-card .id-header .committee-title .english,.id-card .id-header .committee-title .location{display:block!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important;text-align:center!important;}
+.id-card .id-header .committee-title .odia{font-size:clamp(10px,3.2vw,15px)!important;line-height:1.18!important;margin:0!important;}
+.id-card .id-header .committee-title .english{font-size:clamp(9px,2.9vw,13px)!important;line-height:1.12!important;margin:3px 0 0!important;}
+.id-card .id-header .committee-title .location{font-size:clamp(7px,2.2vw,10px)!important;line-height:1.15!important;margin:3px 0 0!important;}
+.id-card .id-header:before{grid-column:3!important;right:3px!important;left:auto!important;z-index:1!important;pointer-events:none!important;}
+@media(max-width:380px){.id-card .id-header{grid-template-columns:53px minmax(0,1fr) 45px!important;column-gap:4px!important}.id-card .id-header .committee-title .odia{font-size:10px!important}.id-card .id-header .committee-title .english{font-size:9px!important}.id-card .id-header .committee-title .location{font-size:7px!important}}
+</style>
 </body>
 </html>
