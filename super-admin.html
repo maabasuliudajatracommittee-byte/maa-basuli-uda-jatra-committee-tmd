@@ -6307,53 +6307,24 @@ body{display:block!important;overflow-x:hidden!important;}
 @media(max-width:600px){.id-card.theme-core-committee .member-id-line{gap:3px!important;padding:5px 4px!important}.id-card.theme-core-committee .member-id-line>span:first-child{font-size:clamp(8px,2.2vw,11px)!important}.id-card.theme-core-committee .member-id-badge{font-size:clamp(10px,3.2vw,16px)!important;padding:4px 3px!important;letter-spacing:0!important;}}
 </style>
 <style id="mobile-committee-header-center-only">
-/* Mobile only: center the existing committee heading group on the card, between the two logos */
+/* Mobile only: change committee-title position; preserve existing text sizes and all card styling */
 @media screen and (max-width:600px){
   .id-card .id-header .committee-title{
     position:absolute!important;
-    left:50%!important;
+    left:0!important;
     right:auto!important;
     top:50%!important;
     bottom:auto!important;
-    width:calc(100% - 140px)!important;
-    max-width:none!important;
+    width:100%!important;
+    max-width:100%!important;
     min-width:0!important;
     margin:0!important;
-    padding:0!important;
-    transform:translate(-50%,-50%)!important;
-    display:block!important;
-    text-align:center!important;
+    padding:0 76px!important;
     box-sizing:border-box!important;
-    overflow:visible!important;
-    z-index:4!important;
-  }
-  .id-card .id-header .committee-title .odia,
-  .id-card .id-header .committee-title .english,
-  .id-card .id-header .committee-title .location{
-    display:block!important;
-    width:100%!important;
+    transform:translateY(-50%)!important;
     text-align:center!important;
-    white-space:nowrap!important;
     overflow:visible!important;
-    box-sizing:border-box!important;
-  }
-  .id-card .id-header .committee-title .odia{
-    font-size:clamp(12px,3.8vw,16px)!important;
-    line-height:1.2!important;
-  }
-  .id-card .id-header .committee-title .english{
-    visibility:visible!important;
-    opacity:1!important;
-    color:#fff!important;
-    font-size:clamp(10px,3.2vw,13px)!important;
-    font-weight:900!important;
-    line-height:1.2!important;
-    margin-top:3px!important;
-  }
-  .id-card .id-header .committee-title .location{
-    font-size:clamp(8px,2.5vw,10px)!important;
-    line-height:1.2!important;
-    margin-top:3px!important;
+    z-index:2!important;
   }
 }
 </style>
