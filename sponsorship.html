@@ -191,9 +191,9 @@ async function submitApplication(e){
   if(submitBtn){submitBtn.disabled=true;submitBtn.textContent='Submitting...';}
   statusBox.classList.remove('hidden');statusBox.textContent='ଆପଣଙ୍କ Application Database ରେ Save ହେଉଛି...';
   try{
-    const {data,error}=await sponsorshipDb.from('sponsorship_applications').insert([payload]).select('id').single();
+    const {error}=await sponsorshipDb.from('sponsorship_applications').insert([payload]);
     if(error) throw error;
-    statusBox.textContent='Application ସଫଳତାର ସହିତ Submit ହୋଇଛି। Application ID: '+data.id+'. Committee ଯାଞ୍ଚ ପରେ ଆପଣଙ୍କୁ ଯୋଗାଯୋଗ କରିବ। Payment Status: Pending.';
+    statusBox.textContent='Application ସଫଳତାର ସହିତ Submit ହୋଇଛି। Committee ଯାଞ୍ଚ ପରେ ଆପଣଙ୍କୁ ଯୋଗାଯୋଗ କରିବ। Payment Status: Pending.';
     e.target.reset();
     document.getElementById('agree').checked=false;
     document.getElementById('continueBtn').disabled=true;
