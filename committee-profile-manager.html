@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="or">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Committee Leadership Profiles - Maa Basuli Uda Jatra Committee</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial, sans-serif;background:#f4f6f9;color:#222}.header{background:#7b1e1e;color:#fff;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.header h1{font-size:21px;margin:0}.header a{color:#7b1e1e;background:#fff;padding:9px 13px;border-radius:7px;text-decoration:none;font-weight:bold}.container{max-width:1100px;margin:24px auto;padding:0 14px}.notice{background:#fff7e8;border:1px solid #f1d49a;border-radius:10px;padding:13px;margin-bottom:18px;line-height:1.6}.message{display:none;padding:12px;border-radius:8px;margin-bottom:15px}.success{display:block;background:#e8f7ed;color:#166534}.error{display:block;background:#fee2e2;color:#991b1b}.profiles{display:grid;grid-template-columns:1fr 1fr;gap:18px}.card{background:#fff;border-radius:12px;padding:20px;box-shadow:0 2px 10px #0000000c}.card h2{color:#7b1e1e;margin:0 0 16px;border-bottom:1px solid #eee;padding-bottom:10px}.field{margin-bottom:14px}.field label{display:block;font-weight:bold;margin-bottom:6px}.field input,.field textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:7px;font:inherit}.field textarea{min-height:190px;resize:vertical;line-height:1.6}.preview{width:145px;height:175px;object-fit:cover;object-position:top;border-radius:9px;border:1px solid #ddd;background:#f3f4f6;display:block;margin-bottom:10px}.hint{font-size:12px;color:#64748b;margin-top:5px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.btn{border:0;border-radius:7px;padding:11px 16px;font-weight:bold;cursor:pointer}.save{background:#7b1e1e;color:#fff}.back{background:#e5e7eb;color:#222}.btn:disabled{opacity:.6;cursor:wait}.footer-note{font-size:13px;color:#64748b;margin:18px 2px}@media(max-width:760px){.profiles{grid-template-columns:1fr}.header h1{font-size:18px}}
+</style></head>
+<body>
+<header class="header"><h1>👥 ପଦାଧିକାରୀଙ୍କ ବିବରଣୀ ପରିଚାଳନା</h1><a href="super-admin.html">← Super Admin Dashboard</a></header>
+<main class="container">
+<div class="notice">ଏଠାରୁ ସଭାପତି ଓ ସେକ୍ରେଟାରୀଙ୍କ ନାମ, ପଦବୀ, ଫଟୋ ଏବଂ ବାର୍ତ୍ତା ବଦଳାଇପାରିବେ। ବାର୍ତ୍ତାର ପ୍ରତ୍ୟେକ ଅନୁଚ୍ଛେଦକୁ ଅଲଗା ଲାଇନ୍‌ରେ ଲେଖନ୍ତୁ। Save କଲେ About ପେଜ୍‌ରେ ନୂଆ ବିବରଣୀ ଦେଖାଯିବ।</div>
+<div id="message" class="message"></div>
+<div class="profiles">
+<section class="card" data-form="president"><h2>🙏 ସଭାପତି (President)</h2>
+<div class="field"><label>ନାମ</label><input id="presidentName" value="ଶ୍ରୀ ସମ୍ବିତ କୁମାର କର"></div>
+<div class="field"><label>ପଦବୀ / ପରିଚୟ</label><input id="presidentDesignation" value="ତହସିଲଦାର, ଠାକୁରମୁଣ୍ଡା ତହସିଲ"></div>
+<div class="field"><label>ଫଟୋ</label><img id="presidentPreview" class="preview" alt="President photo preview"><input id="presidentPhoto" type="file" accept="image/*"><div class="hint">ନୂଆ ଫଟୋ ଚୟନ କଲେ ପୁରୁଣା ଫଟୋ ବଦଳିବ। ସର୍ବାଧିକ 10 MB।</div></div>
+<div class="field"><label>ସଭାପତିଙ୍କ ବାର୍ତ୍ତା (ପ୍ରତ୍ୟେକ ଅନୁଚ୍ଛେଦ ଅଲଗା ଲାଇନ୍‌ରେ)</label><textarea id="presidentMessage" placeholder="ସଭାପତିଙ୍କ ବାର୍ତ୍ତା ଏଠାରେ ଲେଖନ୍ତୁ"></textarea></div>
+<button class="btn save" onclick="saveProfile('president')">💾 ସଭାପତିଙ୍କ ବିବରଣୀ Save କରନ୍ତୁ</button>
+</section>
+<section class="card" data-form="secretary"><h2>🙏 ସେକ୍ରେଟାରୀ (Secretary)</h2>
+<div class="field"><label>ନାମ</label><input id="secretaryName" value="Prakash Kumar Sahu (Bubun)"></div>
+<div class="field"><label>ପଦବୀ / ପରିଚୟ</label><input id="secretaryDesignation" value="ମା' ବାସୁଳୀ ଉଡ଼ା ଯାତ୍ରା କମିଟି, ଠାକୁରମୁଣ୍ଡା"></div>
+<div class="field"><label>ଫଟୋ</label><img id="secretaryPreview" class="preview" alt="Secretary photo preview"><input id="secretaryPhoto" type="file" accept="image/*"><div class="hint">ନୂଆ ଫଟୋ ଚୟନ କଲେ ପୁରୁଣା ଫଟୋ ବଦଳିବ। ସର୍ବାଧିକ 10 MB।</div></div>
+<div class="field"><label>ସେକ୍ରେଟାରୀଙ୍କ ବାର୍ତ୍ତା (ପ୍ରତ୍ୟେକ ଅନୁଚ୍ଛେଦ ଅଲଗା ଲାଇନ୍‌ରେ)</label><textarea id="secretaryMessage" placeholder="ସେକ୍ରେଟାରୀଙ୍କ ବାର୍ତ୍ତା ଏଠାରେ ଲେଖନ୍ତୁ"></textarea></div>
+<button class="btn save" onclick="saveProfile('secretary')">💾 ସେକ୍ରେଟାରୀଙ୍କ ବିବରଣୀ Save କରନ୍ତୁ</button>
+</section></div>
+<p class="footer-note">ସୁରକ୍ଷା: ଏହି ପେଜ୍ କେବଳ Super Admin ଖୋଲିପାରିବେ। Database ରେ ମଧ୍ୟ Super Admin ବ୍ୟତୀତ ଅନ୍ୟ କାହାକୁ ପରିବର୍ତ୍ତନ ଅନୁମତି ମିଳିବ ନାହିଁ।</p>
+</main>
+<script>
+const SUPABASE_URL="https://ynymqntcawobcfccoekb.supabase.co";
+const SUPABASE_KEY="sb_publishable_VyaVcI_yPlsg0aTfd5ZpUQ_t--2_Nov";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const BUCKET="site-media";
+function showMessage(text,type="success"){const el=document.getElementById("message");el.textContent=text;el.className="message "+type;}
+async function checkAuth(){const {data:{session},error}=await db.auth.getSession();if(error)throw error;if(!session){location.href="auth.html";return false;}const {data:role,error:roleError}=await db.from("user_roles").select("role").eq("user_id",session.user.id).maybeSingle();if(roleError)throw roleError;if(role?.role!=="super_admin"){alert("କେବଳ Super Admin ଏହି ପେଜ୍ ବ୍ୟବହାର କରିପାରିବେ।");location.href="super-admin.html";return false;}return true;}
+async function loadProfiles(){const {data,error}=await db.from("committee_leadership_profiles").select("*");if(error)throw error;(data||[]).forEach(p=>{const k=p.profile_key;if(!["president","secretary"].includes(k))return;document.getElementById(k+"Name").value=p.name||"";document.getElementById(k+"Designation").value=p.designation||"";document.getElementById(k+"Message").value=p.message||"";if(p.photo_url)document.getElementById(k+"Preview").src=p.photo_url;});}
+async function uploadPhoto(file,key){if(!file)return null;if(!file.type.startsWith("image/"))throw new Error("କେବଳ image file upload କରନ୍ତୁ।");if(file.size>10*1024*1024)throw new Error("ଫଟୋ 10 MB ଠାରୁ କମ୍ ହେବା ଦରକାର।");const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");const path="website/leadership/"+key+"-"+Date.now()+"."+ext;const {error}=await db.storage.from(BUCKET).upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});if(error)throw error;const {data}=db.storage.from(BUCKET).getPublicUrl(path);return data.publicUrl;}
+async function saveProfile(key){const button=document.querySelector(`[data-form="${key}"] .save`);button.disabled=true;const old=button.textContent;button.textContent="⏳ Saving...";try{const name=document.getElementById(key+"Name").value.trim();const designation=document.getElementById(key+"Designation").value.trim();const message=document.getElementById(key+"Message").value.trim();if(!name||!designation||!message)throw new Error("ନାମ, ପଦବୀ ଓ ବାର୍ତ୍ତା ଖାଲି ରଖନ୍ତୁ ନାହିଁ।");const {data:existing,error:readError}=await db.from("committee_leadership_profiles").select("photo_url").eq("profile_key",key).maybeSingle();if(readError)throw readError;let photoUrl=existing?.photo_url||null;const file=document.getElementById(key+"Photo").files[0];if(file)photoUrl=await uploadPhoto(file,key);const {error}=await db.from("committee_leadership_profiles").upsert({profile_key:key,name,designation,message,photo_url:photoUrl,updated_at:new Date().toISOString()},{onConflict:"profile_key"});if(error)throw error;if(photoUrl)document.getElementById(key+"Preview").src=photoUrl;document.getElementById(key+"Photo").value="";showMessage((key==="president"?"ସଭାପତି":"ସେକ୍ରେଟାରୀ")+"ଙ୍କ ବିବରଣୀ ସଫଳତାର ସହିତ Save ହୋଇଛି। About ପେଜ୍ refresh କରି ଯାଞ୍ଚ କରନ୍ତୁ।");}catch(e){console.error(e);showMessage("Save ହୋଇନାହିଁ: "+e.message,"error");}finally{button.disabled=false;button.textContent=old;}}
+document.getElementById("presidentPhoto").addEventListener("change",e=>{if(e.target.files[0])document.getElementById("presidentPreview").src=URL.createObjectURL(e.target.files[0]);});document.getElementById("secretaryPhoto").addEventListener("change",e=>{if(e.target.files[0])document.getElementById("secretaryPreview").src=URL.createObjectURL(e.target.files[0]);});
+(async()=>{try{if(await checkAuth())await loadProfiles();}catch(e){console.error(e);showMessage("Load failed: "+e.message,"error");}})();
+</script></body></html>
