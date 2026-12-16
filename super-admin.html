@@ -642,6 +642,52 @@
   @media(min-width:651px) and (max-width:900px){.control-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
 </style>
 
+
+<style id="final-header-logo-and-larger-type-correction">
+/* Keep the original gold logo rim, but remove the unwanted white inner ring. */
+.id-card .id-header > .logo,
+.id-card .id-header .logo{
+  background:transparent!important;
+  padding:0!important;
+  border:5px solid #e7c45e!important;
+  border-radius:50%!important;
+  object-fit:contain!important;
+  object-position:center!important;
+  box-sizing:border-box!important;
+}
+/* Larger, bolder three-line title, centered in the clear space between both logos. */
+.id-card .id-header .committee-title{
+  left:126px!important;right:108px!important;
+  padding:0!important;
+  overflow:hidden!important;
+}
+.id-card .id-header .committee-title .odia{
+  font-size:clamp(17px,2.9vw,24px)!important;
+  font-weight:900!important;line-height:1.22!important;
+}
+.id-card .id-header .committee-title .english{
+  font-size:clamp(15px,2.5vw,21px)!important;
+  font-weight:900!important;line-height:1.18!important;margin-top:5px!important;
+}
+.id-card .id-header .committee-title .location{
+  font-size:clamp(11px,1.8vw,15px)!important;
+  font-weight:800!important;line-height:1.18!important;margin-top:5px!important;
+}
+@media(max-width:540px){
+ .id-card .id-header>.logo{left:7px!important;width:56px!important;height:56px!important;padding:0!important;border-width:3px!important;background:transparent!important;}
+ .id-card .id-header .committee-title{left:68px!important;right:58px!important;padding:0!important;}
+ .id-card .id-header .committee-title .odia{font-size:clamp(12px,3.5vw,16px)!important;}
+ .id-card .id-header .committee-title .english{font-size:clamp(11px,3.1vw,15px)!important;margin-top:3px!important;}
+ .id-card .id-header .committee-title .location{font-size:clamp(9px,2.5vw,12px)!important;margin-top:3px!important;}
+}
+@media print{
+ .id-card .id-header>.logo{padding:0!important;background:transparent!important;border:4px solid #e7c45e!important;}
+ .id-card .id-header .committee-title{left:16mm!important;right:14mm!important;}
+ .id-card .id-header .committee-title .odia{font-size:4.0mm!important;}
+ .id-card .id-header .committee-title .english{font-size:3.5mm!important;}
+ .id-card .id-header .committee-title .location{font-size:2.6mm!important;}
+}
+</style>
 </head>
 
 <body>
