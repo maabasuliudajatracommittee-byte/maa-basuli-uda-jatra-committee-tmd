@@ -3152,6 +3152,28 @@ body{display:block!important;overflow-x:hidden!important;}
   .id-card>.id-body{height:auto!important;min-height:0!important;}
 }
 
+/* FINAL HEADER ALIGNMENT FIX: center the three-line title against the FULL card header, not the space between logo and emblem */
+.id-card .id-header .committee-title{
+  position:absolute!important;
+  left:50%!important;
+  right:auto!important;
+  top:50%!important;
+  bottom:auto!important;
+  transform:translate(-50%,-50%)!important;
+  width:calc(100% - 170px)!important;
+  max-width:calc(100% - 170px)!important;
+  margin:0!important;
+  padding:0!important;
+  text-align:center!important;
+  overflow:visible!important;
+  z-index:2!important;
+  grid-column:auto!important;
+  grid-row:auto!important;
+}
+.id-card .id-header .committee-title .odia{font-size:clamp(14px,3.8vw,19px)!important;font-weight:900!important;text-align:center!important;}
+.id-card .id-header .committee-title .english{font-size:clamp(13px,3.4vw,17px)!important;font-weight:900!important;text-align:center!important;}
+.id-card .id-header .committee-title .location{font-size:clamp(10px,2.5vw,12px)!important;font-weight:800!important;text-align:center!important;}
+@media(max-width:360px){.id-card .id-header .committee-title{width:calc(100% - 142px)!important;max-width:calc(100% - 142px)!important;}}
 </style></head><body><div class="toolbar"><button onclick="window.print()">🖨️ Download / Print ID Card</button><button onclick="window.close()">Close</button></div>
 <article class="id-card ${roleTheme}">
 <header class="id-header"><img class="logo" src="${logoSrc}" onerror="this.onerror=null;this.src='${fallbackLogo}'" alt="Maa Basuli Committee Logo"><div class="committee-title"><div class="odia">ମା' ବାସୁଳୀ ଉଡ଼ା ଯାତ୍ରା କମିଟି</div><div class="english">Maa Basuli Uda Jatra Committee</div><div class="location">Thakurmunda, Mayurbhanj, Odisha</div></div></header>
