@@ -6450,6 +6450,40 @@ body{display:block!important;overflow-x:hidden!important;}
 @media print{
   .id-card .id-header .committee-title{left:0!important;right:0!important;padding-left:112px!important;padding-right:112px!important;transform:translateY(-50%)!important}
 }
+/* FINAL OVERRIDE: keep the three header lines centered strictly between the two existing logos. */
+.id-card .id-header{position:relative!important;display:block!important;}
+.id-card .id-header>.logo{position:absolute!important;left:10px!important;top:50%!important;transform:translateY(-50%)!important;z-index:5!important;}
+.id-card .id-header .committee-title{
+  position:absolute!important;left:132px!important;right:116px!important;top:50%!important;bottom:auto!important;
+  width:auto!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0!important;
+  transform:translateY(-50%)!important;display:flex!important;flex-direction:column!important;
+  align-items:center!important;justify-content:center!important;text-align:center!important;
+  overflow:hidden!important;z-index:3!important;box-sizing:border-box!important;
+}
+.id-card .id-header .committee-title .odia,
+.id-card .id-header .committee-title .english,
+.id-card .id-header .committee-title .location{
+  display:block!important;width:100%!important;text-align:center!important;white-space:nowrap!important;
+  overflow:hidden!important;text-overflow:clip!important;overflow-wrap:normal!important;word-break:normal!important;
+  margin-left:0!important;margin-right:0!important;
+}
+.id-card .id-header .committee-title .odia{font-size:clamp(12px,2.5vw,20px)!important;line-height:1.2!important;font-weight:900!important;}
+.id-card .id-header .committee-title .english{font-size:clamp(11px,2.2vw,17px)!important;line-height:1.15!important;font-weight:900!important;margin-top:4px!important;}
+.id-card .id-header .committee-title .location{font-size:clamp(8px,1.7vw,12px)!important;line-height:1.15!important;font-weight:700!important;margin-top:4px!important;}
+@media(max-width:540px){
+ .id-card .id-header>.logo{left:7px!important;width:56px!important;height:56px!important;}
+ .id-card .id-header:before{right:5px!important;width:50px!important;height:58px!important;}
+ .id-card .id-header .committee-title{left:68px!important;right:58px!important;padding:0!important;}
+ .id-card .id-header .committee-title .odia{font-size:clamp(10px,3vw,14px)!important;}
+ .id-card .id-header .committee-title .english{font-size:clamp(9px,2.6vw,12px)!important;margin-top:3px!important;}
+ .id-card .id-header .committee-title .location{font-size:clamp(7px,1.9vw,9px)!important;margin-top:3px!important;}
+}
+@media print{
+ .id-card .id-header .committee-title{left:16mm!important;right:14mm!important;padding:0!important;}
+ .id-card .id-header .committee-title .odia{font-size:3.4mm!important;}
+ .id-card .id-header .committee-title .english{font-size:2.8mm!important;}
+ .id-card .id-header .committee-title .location{font-size:2.1mm!important;}
+}
 </style>
 </head><body><h2 class="collage-title">${collageEscape(title)} — ${list.length} Members</h2><main>${cards}</main>${forPrint?`<script>window.addEventListener('load',()=>{const imgs=[...document.images];Promise.all(imgs.map(i=>i.complete?Promise.resolve():new Promise(r=>{i.onload=r;i.onerror=r}))).then(()=>setTimeout(()=>window.print(),1000));});<\\/script>`:''}</body></html>`;
 }
