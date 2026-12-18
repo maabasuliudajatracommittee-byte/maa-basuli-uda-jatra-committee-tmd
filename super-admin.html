@@ -6582,6 +6582,32 @@ body{display:block!important;overflow-x:hidden!important;}
  .id-card .id-header .committee-title .location{font-size:2.1mm!important;}
 }
 </style>
+
+<style id="committee-luxury-role-colors">
+/* Final luxury role-wise ID card finishes. Layout, dimensions, QR and print logic remain unchanged. */
+.id-card.theme-president{background:linear-gradient(145deg,#fffaf0,#f5ead1)!important;border-color:#d6b66d!important;box-shadow:0 10px 28px rgba(16,43,85,.22),inset 0 0 0 3px #102b55!important}
+.id-card.theme-president .id-header,.id-card.theme-president .designation,.id-card.theme-president .card-title,.id-card.theme-president .id-footer{background:linear-gradient(110deg,#102b55,#1d4778,#102b55)!important;color:#fff4d5!important;border-color:#d6b66d!important}
+.id-card.theme-president .member-name{color:#102b55!important}.id-card.theme-president .info-icon{background:#102b55!important}
+.id-card.theme-vice-president{background:linear-gradient(145deg,#faf8ff,#eee9f8)!important;border-color:#d8d4e5!important}
+.id-card.theme-vice-president .id-header,.id-card.theme-vice-president .designation,.id-card.theme-vice-president .card-title,.id-card.theme-vice-president .id-footer{background:linear-gradient(110deg,#38205f,#62428b,#38205f)!important;color:#fff!important;border-color:#d8d4e5!important}
+.id-card.theme-vice-president .member-name{color:#38205f!important}.id-card.theme-vice-president .info-icon{background:#38205f!important}
+.id-card.theme-secretary{background:linear-gradient(145deg,#fff7fb,#f5e5ef)!important;border-color:#d9a0b8!important}
+.id-card.theme-secretary .id-header,.id-card.theme-secretary .designation,.id-card.theme-secretary .card-title,.id-card.theme-secretary .id-footer{background:linear-gradient(110deg,#651b50,#92276f,#651b50)!important;color:#fff4fb!important;border-color:#d9a0b8!important}
+.id-card.theme-secretary .member-name{color:#651b50!important}.id-card.theme-secretary .info-icon{background:#651b50!important}
+.id-card.theme-vice-secretary{background:linear-gradient(145deg,#fff7fb,#f8e8f0)!important;border-color:#e7a5c1!important}
+.id-card.theme-vice-secretary .id-header,.id-card.theme-vice-secretary .designation,.id-card.theme-vice-secretary .card-title,.id-card.theme-vice-secretary .id-footer{background:linear-gradient(110deg,#8b2458,#c34b83,#8b2458)!important;color:#fff!important;border-color:#f1c5d9!important}
+.id-card.theme-vice-secretary .member-name{color:#8b2458!important}.id-card.theme-vice-secretary .info-icon{background:#8b2458!important}
+.id-card.theme-treasurer{background:linear-gradient(145deg,#fff9f0,#f3e8d9)!important;border-color:#c49b52!important}
+.id-card.theme-treasurer .id-header,.id-card.theme-treasurer .designation,.id-card.theme-treasurer .card-title,.id-card.theme-treasurer .id-footer{background:linear-gradient(110deg,#6c1e27,#963b42,#6c1e27)!important;color:#fff4df!important;border-color:#c49b52!important}
+.id-card.theme-treasurer .member-name{color:#6c1e27!important}.id-card.theme-treasurer .info-icon{background:#6c1e27!important}
+.id-card.theme-core-committee{background:linear-gradient(145deg,#f5fff9,#e5f1e9)!important;border-color:#c7aa55!important}
+.id-card.theme-core-committee .id-header,.id-card.theme-core-committee .designation,.id-card.theme-core-committee .card-title,.id-card.theme-core-committee .id-footer{background:linear-gradient(110deg,#06483e,#08705d,#06483e)!important;color:#fff8dc!important;border-color:#c7aa55!important}
+.id-card.theme-core-committee .member-name{color:#075b4c!important}.id-card.theme-core-committee .info-icon{background:#075b4c!important}
+.id-card.theme-member{background:linear-gradient(145deg,#f5f9ff,#e6eef7)!important;border-color:#b9c9d9!important}
+.id-card.theme-member .id-header,.id-card.theme-member .designation,.id-card.theme-member .card-title,.id-card.theme-member .id-footer{background:linear-gradient(110deg,#174b75,#286d9f,#174b75)!important;color:#fff!important;border-color:#b9c9d9!important}
+.id-card.theme-member .member-name{color:#174b75!important}.id-card.theme-member .info-icon{background:#174b75!important}
+.id-card .id-header,.id-card .designation,.id-card .card-title,.id-card .id-footer,.id-card .info-icon{print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important}
+</style>
 </head><body><h2 class="collage-title">${collageEscape(title)} — ${list.length} Members</h2><main>${cards}</main>${forPrint?`<script>window.addEventListener('load',()=>{const imgs=[...document.images];Promise.all(imgs.map(i=>i.complete?Promise.resolve():new Promise(r=>{i.onload=r;i.onerror=r}))).then(()=>setTimeout(()=>window.print(),1000));});<\\/script>`:''}</body></html>`;
 }
 async function generateLatest20MemberCollage(){
