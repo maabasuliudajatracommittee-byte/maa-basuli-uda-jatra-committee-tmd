@@ -3432,28 +3432,31 @@ async function downloadMemberIdCard(id){
             const card=document.querySelector('.id-card');
             if(!card) throw new Error('ID Card template not found.');
             const rect=card.getBoundingClientRect();
-            const width=Math.ceil(Math.max(card.scrollWidth,rect.width));
-            const height=Math.ceil(Math.max(card.scrollHeight,rect.height));
-            if(width<100||height<100) throw new Error('Could not measure the complete ID Card.');
+            if(rect.width<100||rect.height<100) throw new Error('Could not measure the complete ID Card.');
+            // Render at the card's desktop design width, not the narrow mobile preview width.
+            // The card template is 500px wide on desktop; using a 900px viewport disables
+            // the mobile media query while html2canvas lays out the cloned card.
+            const captureWidth=500;
             const canvas=await window.html2canvas(card,{
               scale:3,backgroundColor:'#ffffff',useCORS:true,allowTaint:false,logging:false,
-              width:width,height:height,scrollX:0,scrollY:0,
-              windowWidth:1024,
-              windowHeight:Math.max(document.documentElement.clientHeight,height+40),
+              scrollX:0,scrollY:0,windowWidth:900,windowHeight:1800,
               onclone:(clonedDoc)=>{
                 const clonedCard=clonedDoc.querySelector('.id-card');
                 if(clonedCard){
-                  clonedCard.style.setProperty('width','720px','important');
-                  clonedCard.style.setProperty('max-width','720px','important');
-                  clonedCard.style.setProperty('min-width','720px','important');
+                  clonedCard.style.setProperty('width',captureWidth+'px','important');
+                  clonedCard.style.setProperty('max-width',captureWidth+'px','important');
+                  clonedCard.style.setProperty('min-width',captureWidth+'px','important');
+                  clonedCard.style.setProperty('box-sizing','border-box','important');
                   clonedCard.style.setProperty('height','auto','important');
                   clonedCard.style.setProperty('transform','none','important');
-                  clonedCard.style.setProperty('margin','0','important');
+                  clonedCard.style.setProperty('margin','0 auto','important');
                   clonedCard.style.setProperty('overflow','hidden','important');
                 }
-                clonedDoc.documentElement.style.width=(width+40)+'px';
-                clonedDoc.body.style.width=(width+40)+'px';
+                clonedDoc.documentElement.style.width='900px';
+                clonedDoc.body.style.width='900px';
+                clonedDoc.body.style.minWidth='900px';
                 clonedDoc.body.style.margin='0';
+                clonedDoc.body.style.padding='0';
                 clonedDoc.querySelectorAll('#individual-card-toolbar,.collage-title').forEach(el=>el.remove());
               }
             });
