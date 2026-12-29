@@ -1140,19 +1140,13 @@ body{display:block!important;overflow-x:hidden!important;}
 
 
 <style id="profile-only-layout">
-/* Profile login: hide the public website chrome, but preserve the ID-card header. */
+/* Hide only the public website chrome on the signed-in member profile page.
+   Keep the member dashboard, profile form, and the ID-card's own header visible. */
 body > .topbar,
 body > header,
 body > .main-nav-wrap,
-body > nav,
-body > footer {
+body > nav {
   display: none !important;
-}
-body > #profileSetupPopup,
-body > #profilePage,
-body > main,
-body > .container {
-  /* Keep normal profile content visible; no global header/nav suppression here. */
 }
 </style>
 
@@ -1531,7 +1525,7 @@ async function renderProfileMasterIdCard(profile){
       frame.id='profileMasterIdCardFrame';
       frame.title='Official Member ID Card';
       frame.setAttribute('scrolling','no');
-      frame.style.cssText='display:block;width:100%;max-width:100%;height:560px;border:0;background:transparent;overflow:hidden;margin:0 auto;';
+      frame.style.cssText='display:block;width:100%;max-width:480px;height:560px;border:0;background:transparent;overflow:hidden;margin:0 auto;';
       wrapper.parentNode.insertBefore(frame,wrapper.nextSibling);
     }
     const branding=await getCollageBranding();
@@ -1547,8 +1541,8 @@ async function renderProfileMasterIdCard(profile){
             html,body{margin:0!important;padding:0!important;min-height:0!important;height:auto!important;overflow:hidden!important;background:transparent!important}
             .collage-title{display:none!important}
             .print-id-page{width:100%!important;min-height:0!important;height:auto!important;display:flex!important;align-items:flex-start!important;justify-content:center!important;padding:0!important;margin:0!important;page-break-after:auto!important;break-after:auto!important}
-            .id-card{width:720px!important;max-width:100%!important;min-height:1120px!important;height:auto!important;margin:0 auto!important;transform:none!important;box-shadow:0 8px 25px rgba(0,0,0,.18)!important}
-            @media(max-width:600px){.id-card{width:100%!important;max-width:720px!important;min-height:0!important;height:auto!important}}
+            .id-card{box-sizing:border-box!important;width:480px!important;max-width:calc(100vw - 20px)!important;min-width:0!important;min-height:0!important;height:auto!important;margin:0 auto!important;transform:none!important;box-shadow:0 8px 25px rgba(0,0,0,.18)!important}
+            @media(max-width:600px){.id-card{width:calc(100vw - 20px)!important;max-width:480px!important;min-height:0!important;height:auto!important}}
           `;
           doc.head.appendChild(fitStyle);
         }
