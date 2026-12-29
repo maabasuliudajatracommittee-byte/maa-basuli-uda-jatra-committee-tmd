@@ -6917,10 +6917,24 @@ function populatePrYearOptions(){
 populatePrYearOptions();
 function populatePrAgeOptions(){
   const ageSelect=document.getElementById("prAge");
-  if(!ageSelect||ageSelect.options.length>1)return;
-  for(let age=18;age<=100;age++){const option=document.createElement("option");option.value=String(age);option.textContent=age+" Years";ageSelect.appendChild(option);}
+  if(!ageSelect)return;
+  // Keep a single placeholder and reliably build all age choices (18–100).
+  const selectedValue=ageSelect.value;
+  while(ageSelect.options.length>1)ageSelect.remove(1);
+  for(let age=18;age<=100;age++){
+    const option=document.createElement("option");
+    option.value=String(age);
+    option.textContent=age+" Years";
+    ageSelect.appendChild(option);
+  }
+  if(selectedValue)ageSelect.value=selectedValue;
+  ageSelect.style.height="44px";
+  ageSelect.style.minHeight="44px";
+  ageSelect.style.boxSizing="border-box";
+  ageSelect.style.display="block";
 }
 populatePrAgeOptions();
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",populatePrAgeOptions,{once:true});
 async function loadPublicRepresentatives(){
   const body=document.getElementById("prTableBody");
   if(body)body.innerHTML='<tr><td colspan="8" style="padding:14px;text-align:center;">Loading representatives...</td></tr>';
@@ -6940,6 +6954,7 @@ async function loadPublicRepresentatives(){
   setPrMessage(`${publicRepresentativeRows.length} representative record(s) loaded.`);
 }
 function editPublicRepresentative(id){
+  populatePrAgeOptions();
   const r=publicRepresentativeRows.find(x=>String(x.id)===String(id));if(!r)return;
   const values={prFullName:r.full_name,prRole:r.role,prConstituencyType:r.constituency_type,prConstituencyName:r.constituency_name,prMobile:r.mobile||"",prAge:r.age==null?"":String(r.age),prPhotoUrl:r.photo_url||"",prAddress:r.address||"",prTermStartYear:r.term_start?String(r.term_start).slice(0,4):"",prTermEndYear:r.term_end?String(r.term_end).slice(0,4):"",prStatus:r.representative_status,prEditId:r.id};
   Object.entries(values).forEach(([key,value])=>{const el=document.getElementById(key);if(el)el.value=value;});
@@ -7038,7 +7053,7 @@ async function printPublicRepresentativeCard(id){
       .id-card.vip-card .id-header,.id-card.vip-card .id-footer{background:linear-gradient(110deg,#21103f 0%,#48236f 52%,#21103f 100%)!important;color:#fff8e8!important;border-color:#e5c66f!important}
       .id-card.vip-card .card-title.vip-card-title{background:linear-gradient(110deg,#3a185c,#d9b65b,#3a185c)!important;color:#fff9e9!important;border:3px solid #fff0c2!important;border-radius:0 0 24px 24px!important;letter-spacing:2px!important;font-weight:1000!important;text-shadow:0 2px 3px rgba(0,0,0,.45)!important;box-shadow:0 4px 0 #21103f!important}
       .id-card.vip-card .designation{background:linear-gradient(110deg,#281044,#563078,#281044)!important;color:#fff!important;border:3px solid #e8c66e!important;border-radius:18px!important;font-size:clamp(14px,3.8vw,19px)!important;font-weight:1000!important;letter-spacing:.3px!important;padding:9px 13px!important;box-shadow:0 3px 0 rgba(35,15,55,.25)!important;text-shadow:0 1px 1px rgba(0,0,0,.3)!important}
-      .id-card.vip-card .vip-area-name{display:block!important;width:100%!important;max-width:100%!important;margin:0 0 9px!important;padding:7px 9px!important;border:2px solid #d8b45f!important;border-radius:12px!important;background:linear-gradient(110deg,#087443,#0b8d52)!important;color:#e32636!important;font-size:clamp(11px,3vw,15px)!important;line-height:1.18!important;font-weight:1000!important;text-align:center!important;overflow-wrap:anywhere!important;box-shadow:0 2px 0 rgba(0,0,0,.12)!important}
+      .id-card.vip-card .vip-area-name{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:auto!important;max-width:100%!important;min-height:44px!important;margin:0 0 9px!important;padding:9px 18px!important;border:3px solid #d8b45f!important;border-radius:999px!important;background:linear-gradient(110deg,#087443,#0b8d52)!important;color:#e32636!important;font-size:clamp(14px,3.8vw,18px)!important;line-height:1.15!important;font-weight:1000!important;text-align:center!important;overflow-wrap:anywhere!important;box-shadow:0 3px 0 rgba(0,0,0,.16)!important;text-shadow:0 1px 0 rgba(0,0,0,.12)!important}
       .id-card.vip-card .member-name{color:#32164f!important;font-weight:900!important}
       .id-card.vip-card .member-id-line{border:2px solid #c5a04a!important;background:linear-gradient(90deg,#fff9df,#f0d995)!important}
       .id-card.vip-card .member-id-badge{background:linear-gradient(110deg,#fff1bd,#d7ad51)!important;color:#32164f!important;border:2px solid #9b6d25!important}
@@ -7046,6 +7061,7 @@ async function printPublicRepresentativeCard(id){
       .id-card.vip-card .info-label,.id-card.vip-card .info-value{color:#2c2035!important;font-weight:800!important}
       .id-card.vip-card .card-lower-grid{border-color:#c69b4d!important}
       .id-card.vip-card .status{background:linear-gradient(110deg,#176b45,#0b8a59)!important;border:2px solid #f1d58a!important;color:white!important}
+      #publicRepresentatives #prAge{height:44px!important;min-height:44px!important;max-height:44px!important;box-sizing:border-box!important;padding:10px 12px!important;display:block!important;align-self:start!important;line-height:normal!important;}
       .id-card.vip-card,.id-card.vip-card *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
       @media print{@page{size:A4 portrait;margin:8mm}.toolbar{display:none!important}.print-id-page{height:auto!important;min-height:0!important;max-height:none!important;padding:0!important}.id-card.vip-card{margin:0 auto!important;box-shadow:none!important}}
     `;
