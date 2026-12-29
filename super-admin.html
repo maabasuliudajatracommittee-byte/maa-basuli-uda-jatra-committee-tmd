@@ -3465,41 +3465,39 @@ async function downloadMemberIdCard(id){
             if (!window.html2canvas || !window.jspdf?.jsPDF) throw new Error('PDF library could not load. Check internet connection.');
             const sourceCard = document.querySelector('.id-card');
             if (!sourceCard) throw new Error('ID Card template not found.');
-            // Capture a clean, fixed-width copy of the exact preview card.
-            // This prevents mobile/viewport CSS and transforms from cropping it.
-            const cardWidth = 500;
-            const clone = sourceCard.cloneNode(true);
-            clone.style.setProperty('width', cardWidth + 'px', 'important');
-            clone.style.setProperty('min-width', cardWidth + 'px', 'important');
-            clone.style.setProperty('max-width', cardWidth + 'px', 'important');
-            clone.style.setProperty('height', 'auto', 'important');
-            clone.style.setProperty('min-height', '0', 'important');
-            clone.style.setProperty('max-height', 'none', 'important');
-            clone.style.setProperty('transform', 'none', 'important');
-            clone.style.setProperty('margin', '0', 'important');
-            clone.style.setProperty('overflow', 'hidden', 'important');
-            const captureHost = document.createElement('div');
-            captureHost.style.cssText = 'position:fixed;left:-10000px;top:0;width:'+cardWidth+'px;min-width:'+cardWidth+'px;background:transparent;z-index:-1;';
-            captureHost.appendChild(clone);
-            document.body.appendChild(captureHost);
-            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-            const captureWidth = Math.ceil(Math.max(clone.scrollWidth, clone.getBoundingClientRect().width, cardWidth));
-            const captureHeight = Math.ceil(Math.max(clone.scrollHeight, clone.getBoundingClientRect().height));
-            if (!captureHeight) { captureHost.remove(); throw new Error('Could not measure the complete ID Card.'); }
-            const canvas = await html2canvas(clone, {
-              scale:3, useCORS:true, allowTaint:false, backgroundColor:null,
-              logging:false, windowWidth:1200, windowHeight:Math.max(1800,captureHeight+100),
-              width:captureWidth, height:captureHeight, scrollX:0, scrollY:0
+            // Capture the exact visible preview element directly. Do not clone it:
+            // cloning detached the card from its responsive layout and caused cropping.
+            const rect = sourceCard.getBoundingClientRect();
+            const captureWidth = Math.ceil(Math.max(rect.width, sourceCard.scrollWidth));
+            const captureHeight = Math.ceil(Math.max(rect.height, sourceCard.scrollHeight));
+            if (!captureWidth || !captureHeight) throw new Error('Could not measure the complete ID Card.');
+            const canvas = await html2canvas(sourceCard, {
+              scale: Math.max(3, Math.min(4, window.devicePixelRatio || 3)),
+              useCORS:true, allowTaint:false, backgroundColor:null,
+              logging:false,
+              width:captureWidth, height:captureHeight,
+              windowWidth:Math.max(document.documentElement.clientWidth, captureWidth),
+              windowHeight:Math.max(document.documentElement.clientHeight, captureHeight),
+              scrollX:0, scrollY:0,
+              x:0, y:0,
+              onclone:(clonedDoc) => {
+                const clonedCard = clonedDoc.querySelector('.id-card');
+                if (clonedCard) {
+                  clonedCard.style.setProperty('transform','none','important');
+                  clonedCard.style.setProperty('max-width','none','important');
+                  clonedCard.style.setProperty('overflow','hidden','important');
+                }
+              }
             });
-            captureHost.remove();
             const { jsPDF } = window.jspdf;
             const pdf = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4', compress:true });
-            const cardW = 85;
-            const cardH = canvas.height / canvas.width * cardW;
             const pageW = 210, pageH = 297, margin = 8;
-            const fit = Math.min(1, (pageW - margin*2) / cardW, (pageH - margin*2) / cardH);
-            const outW = cardW * fit, outH = cardH * fit;
-            pdf.addImage(canvas.toDataURL('image/png'), 'PNG', (pageW-outW)/2, (pageH-outH)/2, outW, outH, undefined, 'FAST');
+            const aspect = canvas.height / canvas.width;
+            const outW = Math.min(pageW - margin*2, (pageH - margin*2) / aspect);
+            const outH = outW * aspect;
+            const x = (pageW - outW) / 2;
+            const y = (pageH - outH) / 2;
+            pdf.addImage(canvas.toDataURL('image/png'), 'PNG', x, y, outW, outH, undefined, 'FAST');
             const memberId = ${JSON.stringify(String(member.member_id || "Member"))};
             pdf.save('Maa-Basuli-' + memberId.replace(/[^a-z0-9_-]/gi, '-') + '-ID-Card.pdf');
           } catch(error) { console.error(error); alert('ID Card PDF download failed: ' + (error.message || error)); }
@@ -7047,15 +7045,29 @@ async function printPublicRepresentativeCard(id){
   if(!win){setPrMessage("Allow pop-ups to open the VIP ID Card.",true);return;}
   try{
     const branding=await getCollageBranding();
-    const vipMember={member_id:r.representative_id||("VIP-"+r.id),full_name:r.full_name||"—",designation:r.role||"Public Representative",member_status:String(r.representative_status||"Inactive").toLowerCase()==="current"?"active":"inactive",profile_photo_url:r.photo_url||"",mobile:r.mobile||"—",village:r.constituency_name||"—",address:r.address||"—",date_of_birth:"—",blood_group:"—",member_since:r.term_start||"—",email:"—"};
+    const startYear=r.term_start?String(r.term_start).slice(0,4):"—";
+    const endYear=r.term_end?String(r.term_end).slice(0,4):"—";
+    const period=(startYear!=="—"&&endYear!=="—")?`${startYear}-${endYear}`:(startYear!=="—"?startYear:(endYear!=="—"?endYear:"—"));
+    const areaLabel=(r.constituency_type||"Area").trim();
+    const vipMember={member_id:r.representative_id||("VIP-"+r.id),full_name:r.full_name||"—",designation:r.role||"Public Representative",member_status:String(r.representative_status||"Inactive").toLowerCase()==="current"?"active":"inactive",profile_photo_url:r.photo_url||"",mobile:r.mobile||"—",village:r.constituency_name||"—",address:r.address||"—",date_of_birth:period,blood_group:r.constituency_name||"—",member_since:r.term_start||"—",email:"—"};
     let doc=collageDocumentHTML([vipMember],branding,"Maa Basuli — VIP ID Card",false);
-    doc=doc.replace('<div class="card-title">DIGITAL ID CARD</div>','<div class="card-title">VIP ID CARD</div>');
+    doc=doc.replace('<div class="card-title">DIGITAL ID CARD</div>','<div class="card-title vip-card-title">✦ VIP ID CARD ✦</div>');
+    doc=doc.replace('<span class="info-label">Date of Birth</span>','<span class="info-label">Sarpanch Period</span>');
+    doc=doc.replace('<span class="info-label">Blood Group</span>',`<span class="info-label">${prEscape(areaLabel)}</span>`);
     doc=doc.replace('Official Digital Member Identity Card • Maa Basuli Uda Jatra Committee','Committee-issued Public Representative VIP Identity Card • Not a Government ID');
     doc=doc.replace('</style>', `
-      .id-card{background:linear-gradient(145deg,#f4f8ff,#e7efff)!important;border-color:#c9a64b!important}
-      .id-card .id-header,.id-card .designation,.id-card .card-title,.id-card .id-footer{background:linear-gradient(110deg,#082b63,#174b91,#082b63)!important;color:#fff!important;border-color:#e2c46e!important}
-      .id-card .member-name{color:#123c70!important}.id-card .info-icon{background:#123c70!important}
-      .id-card .member-id-line{border-color:#c9a64b!important}
+      /* VIP CARD DISTINCT THEME: burgundy, antique gold and ivory; deliberately unlike member blue/green themes */
+      .id-card{background:linear-gradient(145deg,#fff9ed 0%,#f4e5c9 48%,#fffaf0 100%)!important;border:7px solid #b88932!important;box-shadow:0 8px 24px rgba(75,24,37,.22)!important}
+      .id-card .id-header,.id-card .id-footer{background:linear-gradient(110deg,#3b1024 0%,#741f3d 48%,#3b1024 100%)!important;color:#fff8e8!important;border-color:#e7c66f!important}
+      .id-card .card-title.vip-card-title{background:linear-gradient(110deg,#8b5a16,#d8ad4f,#8b5a16)!important;color:#35101f!important;border:3px solid #fff0c2!important;border-radius:0 0 24px 24px!important;letter-spacing:2px!important;font-weight:1000!important;text-shadow:0 1px 0 rgba(255,255,255,.55)!important;box-shadow:0 4px 0 #6f1b36!important}
+      .id-card .designation{background:linear-gradient(110deg,#5b1732,#8e2b4b,#5b1732)!important;color:#fff!important;border:3px solid #e8c66e!important;border-radius:18px!important;font-size:clamp(13px,3.5vw,17px)!important;font-weight:1000!important;letter-spacing:.2px!important;padding:9px 12px!important;box-shadow:0 3px 0 rgba(74,18,39,.2)!important;text-shadow:0 1px 1px rgba(0,0,0,.3)!important}
+      .id-card .member-name{color:#51172e!important;font-weight:900!important}
+      .id-card .member-id-line{border:2px solid #c89a43!important;background:linear-gradient(90deg,#fff8df,#f1d995)!important}
+      .id-card .member-id-badge{background:linear-gradient(110deg,#fff1bd,#d7ad51)!important;color:#45152b!important;border:2px solid #9b6d25!important}
+      .id-card .info-icon{background:#5b1732!important;color:#fff4d5!important;border:1px solid #d8b45f!important}
+      .id-card .info-label,.id-card .info-value{color:#321c24!important;font-weight:750!important}
+      .id-card .card-lower-grid{border-color:#c69b4d!important}
+      .id-card .status{background:linear-gradient(110deg,#176b45,#0b8a59)!important;border:2px solid #f1d58a!important;color:white!important}
       .id-card,.id-card *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
       @media print{@page{size:A4 portrait;margin:8mm}.toolbar{display:none!important}.print-id-page{height:auto!important;min-height:0!important;max-height:none!important;padding:0!important}.id-card{margin:0 auto!important;box-shadow:none!important}}
     </style>`);
