@@ -3340,16 +3340,18 @@ async function downloadMemberIdCard(id){
         @page { size: A4 portrait; margin: 8mm; }
         html, body { margin:0!important; padding:0!important; background:#fff!important; }
         .collage-title { display:none!important; }
+        html, body { width:210mm!important; min-width:210mm!important; margin:0!important; padding:0!important; background:#fff!important; overflow:visible!important; }
+        main { display:block!important; width:210mm!important; margin:0!important; padding:0!important; }
         .print-id-page {
-          width:100%!important; height:281mm!important; min-height:281mm!important;
-          max-height:281mm!important; padding:0!important; margin:0!important;
+          width:210mm!important; height:297mm!important; min-height:297mm!important;
+          max-height:297mm!important; padding:0!important; margin:0!important;
           display:flex!important; align-items:center!important; justify-content:center!important;
           overflow:hidden!important; page-break-after:auto!important; break-after:auto!important;
         }
         .id-card {
-          width:500px!important; max-width:none!important; min-height:0!important;
-          height:auto!important; max-height:270mm!important; margin:0 auto!important;
-          transform:scale(.98)!important; transform-origin:center center!important;
+          width:720px!important; max-width:none!important; min-height:1120px!important;
+          height:auto!important; max-height:none!important; margin:0!important;
+          transform:scale(.425)!important; transform-origin:center center!important;
           box-shadow:none!important; break-inside:avoid!important; page-break-inside:avoid!important;
         }
         #individual-card-toolbar { display:none!important; }
@@ -3387,7 +3389,7 @@ async function downloadMemberIdCard(id){
             if (!window.html2canvas || !window.jspdf?.jsPDF) throw new Error('PDF library could not load. Check internet connection.');
             const card = document.querySelector('.id-card');
             if (!card) throw new Error('ID Card template not found.');
-            const canvas = await html2canvas(card, { scale:3, useCORS:true, allowTaint:false, backgroundColor:null, logging:false, windowWidth:500, scrollX:0, scrollY:0 });
+            const canvas = await html2canvas(card, { scale:3, useCORS:true, allowTaint:false, backgroundColor:null, logging:false, windowWidth:900, windowHeight:1400, scrollX:0, scrollY:0 });
             const { jsPDF } = window.jspdf;
             const pdf = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4', compress:true });
             const cardW = 85, cardH = canvas.height / canvas.width * cardW;
