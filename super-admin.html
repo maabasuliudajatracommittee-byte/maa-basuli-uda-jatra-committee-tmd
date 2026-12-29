@@ -3463,16 +3463,42 @@ async function downloadMemberIdCard(id){
             button.disabled = true; button.textContent = 'Preparing PDF...';
             await waitForImages();
             if (!window.html2canvas || !window.jspdf?.jsPDF) throw new Error('PDF library could not load. Check internet connection.');
-            const card = document.querySelector('.id-card');
-            if (!card) throw new Error('ID Card template not found.');
-            const rect = card.getBoundingClientRect();
-            const captureWidth = Math.max(1240, Math.ceil(rect.width + 80));
-            const captureHeight = Math.max(1600, Math.ceil(card.scrollHeight + 100));
-            const canvas = await html2canvas(card, { scale:3, useCORS:true, allowTaint:false, backgroundColor:null, logging:false, windowWidth:captureWidth, windowHeight:captureHeight, width:card.scrollWidth, height:card.scrollHeight, scrollX:0, scrollY:0 });
+            const sourceCard = document.querySelector('.id-card');
+            if (!sourceCard) throw new Error('ID Card template not found.');
+            // Capture a clean, fixed-width copy of the exact preview card.
+            // This prevents mobile/viewport CSS and transforms from cropping it.
+            const cardWidth = 480;
+            const clone = sourceCard.cloneNode(true);
+            clone.style.setProperty('width', cardWidth + 'px', 'important');
+            clone.style.setProperty('min-width', cardWidth + 'px', 'important');
+            clone.style.setProperty('max-width', cardWidth + 'px', 'important');
+            clone.style.setProperty('height', 'auto', 'important');
+            clone.style.setProperty('min-height', '0', 'important');
+            clone.style.setProperty('max-height', 'none', 'important');
+            clone.style.setProperty('transform', 'none', 'important');
+            clone.style.setProperty('margin', '0', 'important');
+            clone.style.setProperty('overflow', 'visible', 'important');
+            const captureHost = document.createElement('div');
+            captureHost.style.cssText = 'position:fixed;left:-10000px;top:0;width:'+cardWidth+'px;min-width:'+cardWidth+'px;background:transparent;z-index:-1;';
+            captureHost.appendChild(clone);
+            document.body.appendChild(captureHost);
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            const captureHeight = Math.ceil(clone.scrollHeight);
+            if (!captureHeight) { captureHost.remove(); throw new Error('Could not measure the complete ID Card.'); }
+            const canvas = await html2canvas(clone, {
+              scale:3, useCORS:true, allowTaint:false, backgroundColor:null,
+              logging:false, windowWidth:1200, windowHeight:Math.max(1800,captureHeight+100),
+              width:cardWidth, height:captureHeight, scrollX:0, scrollY:0
+            });
+            captureHost.remove();
             const { jsPDF } = window.jspdf;
             const pdf = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4', compress:true });
-            const cardW = 85, cardH = canvas.height / canvas.width * cardW;
-            pdf.addImage(canvas.toDataURL('image/png'), 'PNG', (210-cardW)/2, (297-cardH)/2, cardW, cardH, undefined, 'FAST');
+            const cardW = 85;
+            const cardH = canvas.height / canvas.width * cardW;
+            const pageW = 210, pageH = 297, margin = 8;
+            const fit = Math.min(1, (pageW - margin*2) / cardW, (pageH - margin*2) / cardH);
+            const outW = cardW * fit, outH = cardH * fit;
+            pdf.addImage(canvas.toDataURL('image/png'), 'PNG', (pageW-outW)/2, (pageH-outH)/2, outW, outH, undefined, 'FAST');
             const memberId = ${JSON.stringify(String(member.member_id || "Member"))};
             pdf.save('Maa-Basuli-' + memberId.replace(/[^a-z0-9_-]/gi, '-') + '-ID-Card.pdf');
           } catch(error) { console.error(error); alert('ID Card PDF download failed: ' + (error.message || error)); }
