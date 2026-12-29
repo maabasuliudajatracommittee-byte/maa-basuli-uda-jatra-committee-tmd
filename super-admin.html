@@ -710,10 +710,13 @@
 
     <div>
       <button
+        id="dashboardRefreshButton"
         class="refresh"
+        type="button"
         onclick="refreshDashboard()">
         🔄 Refresh
       </button>
+      <span id="dashboardRefreshStatus" role="status" style="display:inline-block;font-size:12px;margin-right:8px;"></span>
 
       <button
         class="logout"
@@ -1184,6 +1187,13 @@
           Open Website Settings
         </button>
 
+      </div>
+
+      <div class="control-card">
+        <div class="control-icon">🏛️</div>
+        <h4>Public Representatives</h4>
+        <p>Sarpanch, Ward Member, MLA, MP ebam anya public representative record o VIP ID Card manage karantu.</p>
+        <button class="blue" type="button" onclick="openInternalSection('publicRepresentatives')">Open Public Representatives</button>
       </div>
 
       <div class="control-card">
@@ -1941,6 +1951,37 @@
     <p id="spApplicationsStatus" role="status" style="margin-top:12px;"></p>
   </div>
 
+  <!-- PUBLIC REPRESENTATIVES MANAGEMENT -->
+  <div class="card internal-management-section" id="publicRepresentatives">
+    <h3>🏛️ Public Representatives Management</h3>
+    <p class="card-subtitle">Committee-issued VIP ID Card. Eha Government-issued identity card nuhen.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:16px;">
+      <input id="prFullName" type="text" placeholder="Full Name *" maxlength="120">
+      <select id="prRole"><option value="">Select Post *</option><option>Sarpanch</option><option>Naib Sarpanch</option><option>Ward Member</option><option>Panchayat Samiti Member</option><option>Zilla Parishad Member</option><option>MLA</option><option>MP</option></select>
+      <select id="prConstituencyType"><option value="">Select Area Type *</option><option>Gram Panchayat</option><option>Ward</option><option>Panchayat Samiti</option><option>Zilla Parishad</option><option>Assembly</option><option>Parliamentary</option></select>
+      <input id="prConstituencyName" type="text" placeholder="Area / Constituency Name *" maxlength="150">
+      <input id="prMobile" type="tel" placeholder="Mobile Number" maxlength="20">
+      <input id="prPhotoUrl" type="url" placeholder="Photo URL (optional)">
+      <input id="prAddress" type="text" placeholder="Address" maxlength="250">
+      <input id="prTermStart" type="date" aria-label="Term start date">
+      <input id="prTermEnd" type="date" aria-label="Term end date">
+      <select id="prStatus"><option value="Current">Current</option><option value="Former">Former</option><option value="Inactive">Inactive</option></select>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+      <button class="success" type="button" id="prSaveButton" onclick="savePublicRepresentative()">Save Representative</button>
+      <button class="secondary" type="button" onclick="resetPublicRepresentativeForm()">Clear Form</button>
+      <button class="blue" type="button" onclick="loadPublicRepresentatives()">Refresh List</button>
+    </div>
+    <input type="hidden" id="prEditId">
+    <p id="prMessage" role="status" style="margin-top:12px;"></p>
+    <div style="overflow-x:auto;margin-top:16px;">
+      <table style="width:100%;border-collapse:collapse;min-width:950px;">
+        <thead><tr><th>Photo</th><th>VIP ID</th><th>Name</th><th>Post</th><th>Constituency</th><th>Mobile</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="prTableBody"><tr><td colspan="8" style="padding:14px;text-align:center;">Open this section to load records.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
 <script>
 
 const SUPABASE_URL =
@@ -2088,15 +2129,34 @@ async function checkSuperAdmin(){
 ========================= */
 
 async function refreshDashboard(){
-
-  await Promise.all([
-    loadDashboardSummary(),
-    loadMembers(),
-    loadAdmins()
-  ]);
-
-  await loadDonations();
-
+  const button = document.getElementById("dashboardRefreshButton");
+  const status = document.getElementById("dashboardRefreshStatus");
+  if(window.superAdminRefreshRunning) return;
+  window.superAdminRefreshRunning = true;
+  if(button){ button.disabled = true; button.textContent = "⏳ Refreshing..."; }
+  if(status) status.textContent = "Loading dashboard data...";
+  try{
+    const results = await Promise.allSettled([
+      loadDashboardSummary(),
+      loadMembers(),
+      loadAdmins(),
+      loadDonations()
+    ]);
+    const failed = results.filter(result => result.status === "rejected" || result.value === false);
+    if(status){
+      status.textContent = failed.length
+        ? "Some data could not refresh. Check the affected section."
+        : "Last refreshed: " + new Date().toLocaleTimeString();
+      status.style.color = failed.length ? "#b91c1c" : "#166534";
+    }
+    if(failed.length) console.error("Dashboard refresh failures:", failed);
+  }catch(error){
+    console.error("Dashboard refresh error:", error);
+    if(status){ status.textContent = "Refresh failed: " + (error.message || error); status.style.color = "#b91c1c"; }
+  }finally{
+    window.superAdminRefreshRunning = false;
+    if(button){ button.disabled = false; button.textContent = "🔄 Refresh"; }
+  }
 }
 
 /* =========================
@@ -2120,13 +2180,14 @@ async function loadDashboardSummary(){
       error
     );
 
-    return;
+    return false;
   }
 
   dashboardSummary =
     data || {};
 
   renderDashboardSummary();
+  return true;
 
 }
 
@@ -2318,6 +2379,7 @@ function openInternalSection(id){
   target.scrollIntoView({behavior:'smooth', block:'start'});
   if(id === 'sponsorshipSettings'){ loadSponsorshipSettings(); }
   if(id === 'sponsorshipApplications'){ loadSponsorshipApplications(); }
+  if(id === 'publicRepresentatives'){ loadPublicRepresentatives(); }
 }
 
 function closeInternalSection(fromPopState){
@@ -2416,7 +2478,7 @@ async function loadMembers(){
       </tr>
       `;
 
-    return;
+    return false;
   }
 
   members =
@@ -2428,6 +2490,7 @@ async function loadMembers(){
   loadDutyAssignments();
   populateMemberContributionSelector();
   loadMemberContributions();
+  return true;
 
 }
 
@@ -4387,7 +4450,7 @@ async function loadAdmins(){
       </tr>
       `;
 
-    return;
+    return false;
   }
 
   if(
@@ -4406,7 +4469,7 @@ async function loadAdmins(){
       </tr>
       `;
 
-    return;
+    return true;
   }
 
   tbody.innerHTML =
@@ -4451,6 +4514,7 @@ async function loadAdmins(){
         </tr>
       `
     ).join("");
+  return true;
 
 }
 
@@ -4583,13 +4647,14 @@ async function loadDonations(){
       false
     );
 
-    return;
+    return false;
   }
 
   donations =
     data || [];
 
   renderDonations();
+  return true;
 
 }
 
@@ -6769,7 +6834,7 @@ async function generateAllMembersCollagePDF(){
           const cards=[...document.querySelectorAll('.id-card')];
           for(let i=0;i<cards.length;i++){
             const card=cards[i];
-            const canvas=await html2canvas(card,{scale:3,useCORS:true,allowTaint:false,backgroundColor:null,logging:false,windowWidth:500,scrollX:0,scrollY:0});
+            const canvas=await html2canvas(card,{scale:3,useCORS:true,allowTaint:false,backgroundColor:null,logging:false,windowWidth:900,scrollX:0,scrollY:0});
             const cardW=85;
             const cardH=canvas.height/canvas.width*cardW;
             const x=(210-cardW)/2;
@@ -6786,6 +6851,108 @@ async function generateAllMembersCollagePDF(){
   }catch(e){alert("PDF download failed: "+(e.message||e));}
 }
 
+
+/* =====================================================
+   PUBLIC REPRESENTATIVES MANAGEMENT
+   Uses existing public.public_representatives table.
+===================================================== */
+let publicRepresentativeRows = [];
+function prEscape(value){
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+function setPrMessage(message, isError=false){
+  const el=document.getElementById("prMessage");
+  if(el){ el.textContent=message; el.style.color=isError?"#b91c1c":"#166534"; }
+}
+function resetPublicRepresentativeForm(){
+  ["prFullName","prRole","prConstituencyType","prConstituencyName","prMobile","prPhotoUrl","prAddress","prTermStart","prTermEnd","prStatus","prEditId"].forEach(id=>{const el=document.getElementById(id);if(el)el.value=id==="prStatus"?"Current":"";});
+  const button=document.getElementById("prSaveButton");if(button)button.textContent="Save Representative";
+  setPrMessage("");
+}
+function suggestPrConstituencyType(){
+  const role=document.getElementById("prRole")?.value;
+  const map={"Sarpanch":"Gram Panchayat","Naib Sarpanch":"Gram Panchayat","Ward Member":"Ward","Panchayat Samiti Member":"Panchayat Samiti","Zilla Parishad Member":"Zilla Parishad","MLA":"Assembly","MP":"Parliamentary"};
+  const field=document.getElementById("prConstituencyType");
+  if(field && map[role]) field.value=map[role];
+}
+document.getElementById("prRole")?.addEventListener("change",suggestPrConstituencyType);
+async function loadPublicRepresentatives(){
+  const body=document.getElementById("prTableBody");
+  if(body)body.innerHTML='<tr><td colspan="8" style="padding:14px;text-align:center;">Loading representatives...</td></tr>';
+  const {data,error}=await supabaseClient.from("public_representatives").select("id,representative_id,full_name,photo_url,role,constituency_type,constituency_name,mobile,address,term_start,term_end,representative_status,qr_token,created_at").order("created_at",{ascending:false});
+  if(error){console.error("Public representatives load error:",error);if(body)body.innerHTML='<tr><td colspan="8" style="padding:14px;color:#b91c1c;">'+prEscape(error.message)+'</td></tr>';setPrMessage("Records load hela nahi. Table permission/RLS check karantu.",true);return;}
+  publicRepresentativeRows=data||[];
+  if(!publicRepresentativeRows.length){if(body)body.innerHTML='<tr><td colspan="8" style="padding:14px;text-align:center;">No public representatives added yet.</td></tr>';setPrMessage("No records found.");return;}
+  if(body)body.innerHTML=publicRepresentativeRows.map(r=>`<tr>
+    <td>${r.photo_url?`<img src="${prEscape(r.photo_url)}" alt="Photo" style="width:46px;height:46px;object-fit:cover;border-radius:50%;">`:"—"}</td>
+    <td>${prEscape(r.representative_id||"—")}</td><td>${prEscape(r.full_name)}</td><td>${prEscape(r.role)}</td>
+    <td>${prEscape(r.constituency_name)} (${prEscape(r.constituency_type)})</td><td>${prEscape(r.mobile||"—")}</td>
+    <td>${prEscape(r.representative_status)}</td><td style="white-space:nowrap;">
+      <button class="secondary" type="button" onclick="editPublicRepresentative('${r.id}')">Edit</button>
+      <button class="blue" type="button" onclick="printPublicRepresentativeCard('${r.id}')">VIP ID Card</button>
+      <button class="danger" type="button" onclick="deletePublicRepresentative('${r.id}')">Delete</button>
+    </td></tr>`).join("");
+  setPrMessage(`${publicRepresentativeRows.length} representative record(s) loaded.`);
+}
+function editPublicRepresentative(id){
+  const r=publicRepresentativeRows.find(x=>String(x.id)===String(id));if(!r)return;
+  const values={prFullName:r.full_name,prRole:r.role,prConstituencyType:r.constituency_type,prConstituencyName:r.constituency_name,prMobile:r.mobile||"",prPhotoUrl:r.photo_url||"",prAddress:r.address||"",prTermStart:r.term_start||"",prTermEnd:r.term_end||"",prStatus:r.representative_status,prEditId:r.id};
+  Object.entries(values).forEach(([key,value])=>{const el=document.getElementById(key);if(el)el.value=value;});
+  const button=document.getElementById("prSaveButton");if(button)button.textContent="Update Representative";
+  setPrMessage("Editing "+r.representative_id+" — form update kari Save karantu.");
+  document.getElementById("prFullName")?.scrollIntoView({behavior:"smooth",block:"center"});
+}
+async function savePublicRepresentative(){
+  const id=document.getElementById("prEditId")?.value||"";
+  const role=document.getElementById("prRole")?.value||"";
+  const constituency_type=document.getElementById("prConstituencyType")?.value||"";
+  const constituency_name=document.getElementById("prConstituencyName")?.value.trim()||"";
+  const full_name=document.getElementById("prFullName")?.value.trim()||"";
+  if(!full_name||!role||!constituency_type||!constituency_name){setPrMessage("Name, Post, Area Type ebam Area Name mandatory.",true);return;}
+  const payload={full_name,role,constituency_type,constituency_name,mobile:document.getElementById("prMobile")?.value.trim()||null,photo_url:document.getElementById("prPhotoUrl")?.value.trim()||null,address:document.getElementById("prAddress")?.value.trim()||null,term_start:document.getElementById("prTermStart")?.value||null,term_end:document.getElementById("prTermEnd")?.value||null,representative_status:document.getElementById("prStatus")?.value||"Current"};
+  const button=document.getElementById("prSaveButton");if(button){button.disabled=true;button.textContent="Saving...";}
+  let previousCurrent=[];
+  try{
+    if(payload.representative_status==="Current"){
+      let q=supabaseClient.from("public_representatives").select("id").eq("role",role).eq("constituency_type",constituency_type).ilike("constituency_name",constituency_name).eq("representative_status","Current");
+      if(id)q=q.neq("id",id);
+      const found=await q;
+      if(found.error)throw found.error;
+      previousCurrent=(found.data||[]).map(x=>x.id);
+      if(previousCurrent.length){
+        const moved=await supabaseClient.from("public_representatives").update({representative_status:"Former"}).in("id",previousCurrent);
+        if(moved.error)throw moved.error;
+      }
+    }
+    let result;
+    if(id)result=await supabaseClient.from("public_representatives").update(payload).eq("id",id);
+    else{
+      const {data:{user}}=await supabaseClient.auth.getUser();
+      result=await supabaseClient.from("public_representatives").insert({...payload,created_by:user?.id||null});
+    }
+    if(result.error)throw result.error;
+    setPrMessage(id?"Representative updated successfully.":"Representative added successfully.");
+    resetPublicRepresentativeForm();
+    await loadPublicRepresentatives();
+  }catch(error){
+    if(previousCurrent.length){await supabaseClient.from("public_representatives").update({representative_status:"Current"}).in("id",previousCurrent);}
+    console.error("Save public representative error:",error);
+    setPrMessage("Save failed: "+(error.message||error),true);
+  }finally{if(button){button.disabled=false;button.textContent=document.getElementById("prEditId")?.value?"Update Representative":"Save Representative";}}
+}
+async function deletePublicRepresentative(id){
+  const r=publicRepresentativeRows.find(x=>String(x.id)===String(id));
+  if(!r||!confirm("Delete "+(r.representative_id||r.full_name)+" record permanently?"))return;
+  const {error}=await supabaseClient.from("public_representatives").delete().eq("id",id);
+  if(error){setPrMessage("Delete failed: "+error.message,true);return;}
+  setPrMessage("Representative record deleted.");await loadPublicRepresentatives();
+}
+function printPublicRepresentativeCard(id){
+  const r=publicRepresentativeRows.find(x=>String(x.id)===String(id));if(!r)return;
+  const win=window.open("","_blank");if(!win){setPrMessage("Allow pop-ups to open the VIP ID Card.",true);return;}
+  const qrUrl="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data="+encodeURIComponent(location.origin+location.pathname+"?representative="+encodeURIComponent(r.representative_id||r.id));
+  win.document.open();win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>VIP ID Card - ${prEscape(r.representative_id)}</title><style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;padding:24px}.toolbar{text-align:center;margin-bottom:18px}.toolbar button{padding:10px 18px;background:#14532d;color:white;border:0;border-radius:8px;font-weight:bold}.vip{width:360px;min-height:560px;margin:auto;background:#fffdf5;border:5px solid #c69b32;border-radius:18px;overflow:hidden;text-align:center;box-shadow:0 5px 20px #999}.head{background:#7b1e1e;color:#fff;padding:16px 10px}.head h2{font-size:17px;margin:0 0 5px}.head p{margin:3px;font-size:12px}.photo{width:112px;height:112px;object-fit:cover;border-radius:50%;border:4px solid #c69b32;margin:20px auto 10px}.name{font-size:22px;font-weight:bold;color:#7b1e1e;margin:8px}.role{font-size:15px;font-weight:bold;background:#f4e6bc;padding:9px}.details{padding:12px 20px;font-size:13px;line-height:1.7;text-align:left}.qr{width:95px;height:95px;object-fit:contain;margin:8px auto}.id{font-weight:bold;color:#7b1e1e}.foot{font-size:10px;color:#555;padding:8px 12px 14px}@media print{body{background:#fff;padding:0}.toolbar{display:none}.vip{box-shadow:none;margin:0 auto;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body><div class="toolbar"><button onclick="window.print()">Print / Save as PDF</button></div><article class="vip"><header class="head"><h2>ମା ବାସୁଳୀ ଉଡ଼ାଯାତ୍ରା କମିଟି</h2><p>Maa Basuli Uda Jatra Committee</p><p>Thakurmunda, Mayurbhanj, Odisha</p></header>${r.photo_url?`<img class="photo" src="${prEscape(r.photo_url)}" alt="Photo">`:`<div class="photo" style="display:flex;align-items:center;justify-content:center">PHOTO</div>`}<div class="name">${prEscape(r.full_name)}</div><div class="role">${prEscape(r.role)}</div><div class="details"><div><b>VIP ID:</b> <span class="id">${prEscape(r.representative_id||"Pending")}</span></div><div><b>Constituency:</b> ${prEscape(r.constituency_name)} (${prEscape(r.constituency_type)})</div><div><b>Mobile:</b> ${prEscape(r.mobile||"—")}</div><div><b>Status:</b> ${prEscape(r.representative_status)}</div></div><img class="qr" src="${qrUrl}" alt="QR Code"><div class="foot">Committee-issued identification only. This is not a Government-issued ID card.</div></article></body></html>`);win.document.close();
+}
 
 /* SPONSORSHIP APPLICATIONS MANAGER */
 function spAppEscape(value){
