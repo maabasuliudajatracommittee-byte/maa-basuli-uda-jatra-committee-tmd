@@ -1697,35 +1697,6 @@
 
 
 
-<!-- ADDITIONAL ID CATEGORIES -->
-<div class="card" id="additionalIdCategories" style="margin-top:20px;">
- <h3>🪪 Additional ID Categories</h3>
- <p class="card-subtitle">Public Representatives ଓ Senior Citizens ପାଇଁ Super Admin management.</p>
- <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0;">
-  <div><h4>Public Representatives</h4>
-   <input id="prName" placeholder="Full Name" style="width:100%;padding:10px;margin:5px 0">
-   <input id="prPhoto" placeholder="Photo URL (optional)" style="width:100%;padding:10px;margin:5px 0">
-   <select id="prRole" style="width:100%;padding:10px;margin:5px 0"><option>Sarpanch</option><option>Naib Sarpanch</option><option>Ward Member</option><option>Panchayat Samiti Member</option><option>Zilla Parishad Member</option><option>MLA</option><option>MP</option></select>
-   <input id="prArea" placeholder="Area / Constituency Name" style="width:100%;padding:10px;margin:5px 0">
-   <input id="prMobile" placeholder="Mobile (optional)" style="width:100%;padding:10px;margin:5px 0">
-   <input id="prStart" type="date" title="Term start" style="width:100%;padding:10px;margin:5px 0">
-   <input id="prEnd" type="date" title="Term end" style="width:100%;padding:10px;margin:5px 0">
-   <button type="button" onclick="addPublicRepresentative()" style="padding:10px 15px;background:#7c3aed;color:white;border:0;border-radius:7px">Add Representative</button>
-  </div>
-  <div><h4>Senior Citizens</h4>
-   <input id="scName" placeholder="Full Name" style="width:100%;padding:10px;margin:5px 0">
-   <input id="scPhoto" placeholder="Photo URL (optional)" style="width:100%;padding:10px;margin:5px 0">
-   <input id="scDob" type="date" title="Date of Birth" style="width:100%;padding:10px;margin:5px 0">
-   <input id="scAge" type="number" min="0" max="130" placeholder="Age (optional)" style="width:100%;padding:10px;margin:5px 0">
-   <input id="scMobile" placeholder="Mobile (optional)" style="width:100%;padding:10px;margin:5px 0">
-   <input id="scAddress" placeholder="Address" style="width:100%;padding:10px;margin:5px 0">
-   <button type="button" onclick="addSeniorCitizen()" style="padding:10px 15px;background:#0f766e;color:white;border:0;border-radius:7px">Add Senior Citizen</button>
-  </div>
- </div>
- <h4 style="margin:14px 0 8px">Public Representatives List</h4><div id="prList" style="overflow:auto">Loading...</div>
- <h4 style="margin:14px 0 8px">Senior Citizens List</h4><div id="scList" style="overflow:auto">Loading...</div>
-</div>
-
 <!-- DUTY ASSIGNMENT MANAGEMENT -->
 <div class="card internal-management-section" id="dutyAssignmentManagement" style="margin-top:20px;">
 
@@ -2022,48 +1993,6 @@ document.addEventListener(
 );
 
 /* =========================
-   ADDITIONAL ID CATEGORIES
-========================= */
-async function loadAdditionalIdCategories(){
- const pr=document.getElementById('prList'), sc=document.getElementById('scList');
- if(!pr||!sc)return;
- const [a,b]=await Promise.all([
-  supabaseClient.from('public_representatives').select('*').order('created_at',{ascending:false}),
-  supabaseClient.from('senior_citizens').select('*').order('created_at',{ascending:false})
- ]);
- if(a.error) pr.textContent='Public Representatives: '+a.error.message;
- else pr.innerHTML=a.data.map(x=>`<div style="padding:9px;border-bottom:1px solid #ddd;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${escapeHtml(x.full_name)}</b> · ${escapeHtml(x.role)} · ${escapeHtml(x.constituency_name)} · ${escapeHtml(x.representative_id||'')} · ${escapeHtml(x.representative_status)} ${x.representative_status==='Current'?`<button onclick="setRepresentativeFormer('${x.id}')">Mark Former</button>`:''}</div>`).join('')||'No records';
- if(b.error) sc.textContent='Senior Citizens: '+b.error.message;
- else sc.innerHTML=b.data.map(x=>`<div style="padding:9px;border-bottom:1px solid #ddd"><b>${escapeHtml(x.full_name)}</b> · ${escapeHtml(x.senior_citizen_id||'')} · ${escapeHtml(x.status)}</div>`).join('')||'No records';
-}
-async function addPublicRepresentative(){
- const role=document.getElementById('prRole').value;
- const area=document.getElementById('prArea').value.trim();
- const name=document.getElementById('prName').value.trim();
- if(!name||!area){alert('Name and area/constituency are required.');return;}
- const map={'Sarpanch':'Gram Panchayat','Naib Sarpanch':'Gram Panchayat','Ward Member':'Ward','Panchayat Samiti Member':'Panchayat Samiti','Zilla Parishad Member':'Zilla Parishad','MLA':'Assembly','MP':'Parliamentary'};
- const {data:{user}}=await supabaseClient.auth.getUser();
- const {error}=await supabaseClient.from('public_representatives').insert({full_name:name,photo_url:document.getElementById('prPhoto').value.trim()||null,role,constituency_type:map[role],constituency_name:area,mobile:document.getElementById('prMobile').value.trim()||null,term_start:document.getElementById('prStart').value||null,term_end:document.getElementById('prEnd').value||null,created_by:user?.id||null});
- if(error){alert('Save failed: '+error.message);return;}
- ['prName','prPhoto','prArea','prMobile','prStart','prEnd'].forEach(id=>document.getElementById(id).value='');
- await loadAdditionalIdCategories();alert('Public Representative added.');
-}
-async function setRepresentativeFormer(id){
- if(!confirm('ଏହି ପ୍ରତିନିଧିଙ୍କୁ Former କରିବେ କି? ପୁରୁଣା ID ଓ QR history ରହିବ।'))return;
- const {error}=await supabaseClient.from('public_representatives').update({representative_status:'Former'}).eq('id',id);
- if(error){alert('Update failed: '+error.message);return;} await loadAdditionalIdCategories();
-}
-async function addSeniorCitizen(){
- const name=document.getElementById('scName').value.trim();
- if(!name){alert('Full Name is required.');return;}
- const {data:{user}}=await supabaseClient.auth.getUser();
- const {error}=await supabaseClient.from('senior_citizens').insert({full_name:name,photo_url:document.getElementById('scPhoto').value.trim()||null,date_of_birth:document.getElementById('scDob').value||null,age:document.getElementById('scAge').value?Number(document.getElementById('scAge').value):null,mobile:document.getElementById('scMobile').value.trim()||null,address:document.getElementById('scAddress').value.trim()||null,created_by:user?.id||null});
- if(error){alert('Save failed: '+error.message);return;}
- ['scName','scPhoto','scDob','scAge','scMobile','scAddress'].forEach(id=>document.getElementById(id).value='');
- await loadAdditionalIdCategories();alert('Senior Citizen added.');
-}
-
-/* =========================
    CHECK SUPER ADMIN
 ========================= */
 
@@ -2144,7 +2073,6 @@ async function checkSuperAdmin(){
   await refreshDashboard();
 
   await loadDonations();
-  await loadAdditionalIdCategories();
 
   // Keep dashboard notification counts fresh while the Super Admin page is open.
   if(!window.superAdminNotificationTimer){
@@ -2969,7 +2897,7 @@ function formatMemberDisplayName(value){
   return name.replace(/(^|[\s.'’\-])([\p{L}])/gu, (match, prefix, letter) => prefix + letter.toLocaleUpperCase());
 }
 
-async function downloadMemberIdCard(id){
+async function downloadMemberIdCardLegacy(id){
   try{
     const member = members.find(item => String(item.id || item.user_id || "") === String(id));
     if(!member) throw new Error("Member record not found.");
@@ -3388,6 +3316,60 @@ body{display:block!important;overflow-x:hidden!important;}
     console.error("ID card error:",error);
     alert("ID Card failed: " + (error?.message || "Unknown error"));
   }
+}
+
+
+async function downloadMemberIdCard(id){
+  try{
+    const member = (members || []).find(item => String(item.id || item.user_id || "") === String(id));
+    if(!member) throw new Error("Member record not found.");
+    // Exact master template shared with Download All Approved PDF and Print All.
+    const branding = await getCollageBranding();
+    const win = window.open("", "_blank", "width=900,height=1100");
+    if(!win){ alert("Please allow pop-ups for this website."); return; }
+    const doc = collageDocumentHTML([member], branding, "Maa Basuli — Member ID Card", false);
+    const toolbar = `
+      <style>@media print{#individual-card-toolbar{display:none!important}}</style>
+      <div id="individual-card-toolbar" style="position:sticky;top:0;z-index:99999;display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:12px;background:#fff;border-bottom:1px solid #ddd;font:700 15px Arial">
+        <button type="button" id="download-single-card" style="border:0;border-radius:9px;padding:12px 18px;background:#9f3515;color:#fff;font-weight:800;cursor:pointer">⬇ Download ID Card PDF</button>
+        <button type="button" id="print-single-card" style="border:0;border-radius:9px;padding:12px 18px;background:#0f766e;color:#fff;font-weight:800;cursor:pointer">🖨 Print ID Card</button>
+        <button type="button" onclick="window.close()" style="border:0;border-radius:9px;padding:12px 18px;background:#475569;color:#fff;font-weight:800;cursor:pointer">Close</button>
+      </div>`;
+    const controls = `
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script>
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>
+      <script>
+      (function(){
+        const waitForImages = async () => {
+          const imgs = [...document.images];
+          await Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(resolve => { img.onload = resolve; img.onerror = resolve; })));
+          await new Promise(resolve => setTimeout(resolve, 350));
+        };
+        document.getElementById('print-single-card')?.addEventListener('click', async () => { await waitForImages(); window.print(); });
+        document.getElementById('download-single-card')?.addEventListener('click', async () => {
+          const button = document.getElementById('download-single-card');
+          try {
+            button.disabled = true; button.textContent = 'Preparing PDF...';
+            await waitForImages();
+            if (!window.html2canvas || !window.jspdf?.jsPDF) throw new Error('PDF library could not load. Check internet connection.');
+            const card = document.querySelector('.id-card');
+            if (!card) throw new Error('ID Card template not found.');
+            const canvas = await html2canvas(card, { scale:3, useCORS:true, allowTaint:false, backgroundColor:null, logging:false, windowWidth:500, scrollX:0, scrollY:0 });
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4', compress:true });
+            const cardW = 85, cardH = canvas.height / canvas.width * cardW;
+            pdf.addImage(canvas.toDataURL('image/png'), 'PNG', (210-cardW)/2, (297-cardH)/2, cardW, cardH, undefined, 'FAST');
+            const memberId = ${JSON.stringify(String(member.member_id || "Member"))};
+            pdf.save('Maa-Basuli-' + memberId.replace(/[^a-z0-9_-]/gi, '-') + '-ID-Card.pdf');
+          } catch(error) { console.error(error); alert('ID Card PDF download failed: ' + (error.message || error)); }
+          finally { button.disabled = false; button.textContent = '⬇ Download ID Card PDF'; }
+        });
+      })();
+      <\/script>`;
+    win.document.open();
+    win.document.write(doc.replace("<body>", "<body>" + toolbar).replace("</body>", controls + "</body>"));
+    win.document.close();
+  }catch(error){ console.error("Member ID Card error:", error); alert("ID Card open hela nahi: " + (error.message || error)); }
 }
 
 /* =========================
