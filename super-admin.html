@@ -3467,7 +3467,7 @@ async function downloadMemberIdCard(id){
             if (!sourceCard) throw new Error('ID Card template not found.');
             // Capture a clean, fixed-width copy of the exact preview card.
             // This prevents mobile/viewport CSS and transforms from cropping it.
-            const cardWidth = 480;
+            const cardWidth = 500;
             const clone = sourceCard.cloneNode(true);
             clone.style.setProperty('width', cardWidth + 'px', 'important');
             clone.style.setProperty('min-width', cardWidth + 'px', 'important');
@@ -3477,18 +3477,19 @@ async function downloadMemberIdCard(id){
             clone.style.setProperty('max-height', 'none', 'important');
             clone.style.setProperty('transform', 'none', 'important');
             clone.style.setProperty('margin', '0', 'important');
-            clone.style.setProperty('overflow', 'visible', 'important');
+            clone.style.setProperty('overflow', 'hidden', 'important');
             const captureHost = document.createElement('div');
             captureHost.style.cssText = 'position:fixed;left:-10000px;top:0;width:'+cardWidth+'px;min-width:'+cardWidth+'px;background:transparent;z-index:-1;';
             captureHost.appendChild(clone);
             document.body.appendChild(captureHost);
             await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-            const captureHeight = Math.ceil(clone.scrollHeight);
+            const captureWidth = Math.ceil(Math.max(clone.scrollWidth, clone.getBoundingClientRect().width, cardWidth));
+            const captureHeight = Math.ceil(Math.max(clone.scrollHeight, clone.getBoundingClientRect().height));
             if (!captureHeight) { captureHost.remove(); throw new Error('Could not measure the complete ID Card.'); }
             const canvas = await html2canvas(clone, {
               scale:3, useCORS:true, allowTaint:false, backgroundColor:null,
               logging:false, windowWidth:1200, windowHeight:Math.max(1800,captureHeight+100),
-              width:cardWidth, height:captureHeight, scrollX:0, scrollY:0
+              width:captureWidth, height:captureHeight, scrollX:0, scrollY:0
             });
             captureHost.remove();
             const { jsPDF } = window.jspdf;
@@ -6935,9 +6936,9 @@ async function uploadPublicRepresentativePhoto(file){
   const extension=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"})[file.type];
   if(!extension)throw new Error("Only JPG, PNG, WEBP or GIF photos are supported.");
   const path=`${user.id}/public-representatives/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${extension}`;
-  const {error:uploadError}=await supabaseClient.storage.from("profile-photos").upload(path,file,{upsert:false,contentType:file.type});
+  const {error:uploadError}=await supabaseClient.storage.from("member-photos").upload(path,file,{upsert:false,contentType:file.type});
   if(uploadError)throw new Error("Photo upload failed: "+uploadError.message);
-  const {data}=supabaseClient.storage.from("profile-photos").getPublicUrl(path);
+  const {data}=supabaseClient.storage.from("member-photos").getPublicUrl(path);
   if(!data?.publicUrl)throw new Error("Photo uploaded, but public URL could not be created.");
   return data.publicUrl;
 }
