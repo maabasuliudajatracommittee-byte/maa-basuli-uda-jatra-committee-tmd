@@ -3323,11 +3323,40 @@ async function downloadMemberIdCard(id){
   try{
     const member = (members || []).find(item => String(item.id || item.user_id || "") === String(id));
     if(!member) throw new Error("Member record not found.");
-    // Exact master template shared with Download All Approved PDF and Print All.
+
+    // Reuse the exact same card HTML and physical print/PDF sizing as the
+    // approved-members bulk PDF and bulk print workflows.
     const branding = await getCollageBranding();
-    const win = window.open("", "_blank", "width=900,height=1100");
+    const win = window.open("", "_blank");
     if(!win){ alert("Please allow pop-ups for this website."); return; }
-    const doc = collageDocumentHTML([member], branding, "Maa Basuli — Member ID Card", false);
+
+    let doc = collageDocumentHTML([member], branding, "Maa Basuli — Member ID Card", false);
+
+    // The master stylesheet has a later 720px preview override. For this
+    // individual output only, make print use the same A4 page/card placement
+    // as the bulk print layout, while leaving the screen preview unchanged.
+    doc = doc.replace("</style>", `
+      @media print {
+        @page { size: A4 portrait; margin: 8mm; }
+        html, body { margin:0!important; padding:0!important; background:#fff!important; }
+        .collage-title { display:none!important; }
+        .print-id-page {
+          width:100%!important; height:281mm!important; min-height:281mm!important;
+          max-height:281mm!important; padding:0!important; margin:0!important;
+          display:flex!important; align-items:center!important; justify-content:center!important;
+          overflow:hidden!important; page-break-after:auto!important; break-after:auto!important;
+        }
+        .id-card {
+          width:500px!important; max-width:none!important; min-height:0!important;
+          height:auto!important; max-height:270mm!important; margin:0 auto!important;
+          transform:scale(.98)!important; transform-origin:center center!important;
+          box-shadow:none!important; break-inside:avoid!important; page-break-inside:avoid!important;
+        }
+        #individual-card-toolbar { display:none!important; }
+        .id-card, .id-card * { -webkit-print-color-adjust:exact!important; print-color-adjust:exact!important; }
+      }
+    </style>");
+
     const toolbar = `
       <style>@media print{#individual-card-toolbar{display:none!important}}</style>
       <div id="individual-card-toolbar" style="position:sticky;top:0;z-index:99999;display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:12px;background:#fff;border-bottom:1px solid #ddd;font:700 15px Arial">
@@ -3335,6 +3364,7 @@ async function downloadMemberIdCard(id){
         <button type="button" id="print-single-card" style="border:0;border-radius:9px;padding:12px 18px;background:#0f766e;color:#fff;font-weight:800;cursor:pointer">🖨 Print ID Card</button>
         <button type="button" onclick="window.close()" style="border:0;border-radius:9px;padding:12px 18px;background:#475569;color:#fff;font-weight:800;cursor:pointer">Close</button>
       </div>`;
+
     const controls = `
       <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script>
       <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>
@@ -3343,9 +3373,12 @@ async function downloadMemberIdCard(id){
         const waitForImages = async () => {
           const imgs = [...document.images];
           await Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(resolve => { img.onload = resolve; img.onerror = resolve; })));
-          await new Promise(resolve => setTimeout(resolve, 350));
+          await new Promise(resolve => setTimeout(resolve, 500));
         };
-        document.getElementById('print-single-card')?.addEventListener('click', async () => { await waitForImages(); window.print(); });
+        document.getElementById('print-single-card')?.addEventListener('click', async () => {
+          await waitForImages();
+          window.print();
+        });
         document.getElementById('download-single-card')?.addEventListener('click', async () => {
           const button = document.getElementById('download-single-card');
           try {
@@ -3366,10 +3399,14 @@ async function downloadMemberIdCard(id){
         });
       })();
       <\/script>`;
+
     win.document.open();
     win.document.write(doc.replace("<body>", "<body>" + toolbar).replace("</body>", controls + "</body>"));
     win.document.close();
-  }catch(error){ console.error("Member ID Card error:", error); alert("ID Card open hela nahi: " + (error.message || error)); }
+  }catch(error){
+    console.error("Member ID Card error:", error);
+    alert("ID Card open hela nahi: " + (error.message || error));
+  }
 }
 
 /* =========================
