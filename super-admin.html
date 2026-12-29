@@ -3437,14 +3437,14 @@ async function downloadMemberIdCard(id){
             const canvas=await window.html2canvas(card,{
               scale:3,backgroundColor:'#ffffff',useCORS:true,allowTaint:false,logging:false,
               width:width,height:height,scrollX:0,scrollY:0,
-              windowWidth:Math.max(document.documentElement.clientWidth,width+40),
+              windowWidth:1024,
               windowHeight:Math.max(document.documentElement.clientHeight,height+40),
               onclone:(clonedDoc)=>{
                 const clonedCard=clonedDoc.querySelector('.id-card');
                 if(clonedCard){
-                  clonedCard.style.setProperty('width',width+'px','important');
-                  clonedCard.style.setProperty('max-width','none','important');
-                  clonedCard.style.setProperty('min-width',width+'px','important');
+                  clonedCard.style.setProperty('width','720px','important');
+                  clonedCard.style.setProperty('max-width','720px','important');
+                  clonedCard.style.setProperty('min-width','720px','important');
                   clonedCard.style.setProperty('height','auto','important');
                   clonedCard.style.setProperty('transform','none','important');
                   clonedCard.style.setProperty('margin','0','important');
@@ -6375,7 +6375,7 @@ main{width:100%;}
 .print-id-page:last-child{page-break-after:auto;break-after:auto}
 .id-card{width:720px!important;max-width:100%!important;min-height:1120px!important;height:auto!important;margin:0 auto!important;border:7px solid #c99b27!important;border-radius:30px!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;position:relative!important;background:#fffaf0!important;box-shadow:0 8px 24px rgba(50,20,10,.18)!important;transform:none!important;text-align:left!important}
 .id-header{height:170px!important;min-height:170px!important;flex:0 0 170px!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;padding:14px 18px!important;position:relative!important;overflow:hidden!important;background:linear-gradient(110deg,#710819,#9b0719 58%,#720918)!important;color:#fff4d2!important;border-bottom:5px solid #d9b64e!important}
-.id-header .logo{width:116px!important;height:116px!important;min-width:116px!important;max-width:116px!important;flex:0 0 116px!important;object-fit:contain!important;border-radius:50%!important;background:#fff!important;padding:4px!important;border:5px solid #e7c45e!important;z-index:2}
+.id-header .logo{position:relative!important;left:auto!important;top:auto!important;transform:none!important;display:block!important;width:116px!important;height:116px!important;min-width:116px!important;max-width:116px!important;flex:0 0 116px!important;object-fit:contain!important;object-position:center!important;border-radius:50%!important;background:#fff!important;padding:4px!important;border:5px solid #e7c45e!important;z-index:3!important;margin:0!important}
 .committee-title{position:absolute!important;left:50%!important;right:auto!important;top:50%!important;transform:translate(-50%,-50%)!important;width:calc(100% - 260px)!important;max-width:calc(100% - 260px)!important;margin:0!important;text-align:center!important;min-width:0!important;overflow:visible!important;z-index:1!important}
 .committee-title .odia{font-family:"Noto Sans Odia","Nirmala UI",Arial,sans-serif!important;font-size:25px!important;font-weight:900!important;line-height:1.2!important;white-space:normal!important;color:#ffdf48!important}
 .committee-title .english{font-size:22px!important;font-weight:900!important;line-height:1.15!important;margin-top:6px!important;white-space:normal!important;color:#fff!important}
@@ -7023,16 +7023,16 @@ async function printPublicRepresentativeCard(id){
     doc=doc.replace('<span class="info-label">Blood Group</span>','<span class="info-label">'+prEscape(areaType)+'</span>');
     doc=doc.replace('Official Digital Member Identity Card • Maa Basuli Uda Jatra Committee','Committee-issued Public Representative VIP Identity Card • Not a Government ID');
     const vipCss=`
-      /* VIP CARD — distinct Burgundy / Antique Gold / Ivory theme; overrides all member role themes */
-      .id-card.vip-card{background:linear-gradient(145deg,#fffaf0 0%,#f3e4c7 52%,#fff9eb 100%)!important;border:7px solid #b88932!important;box-shadow:0 8px 24px rgba(75,24,37,.22)!important}
-      .id-card.vip-card .id-header,.id-card.vip-card .id-footer{background:linear-gradient(110deg,#351020 0%,#76213e 50%,#351020 100%)!important;color:#fff8e8!important;border-color:#e7c66f!important}
-      .id-card.vip-card .card-title.vip-card-title{background:linear-gradient(110deg,#8b5a16,#f0d27a,#8b5a16)!important;color:#35101f!important;border:3px solid #fff0c2!important;border-radius:0 0 24px 24px!important;letter-spacing:2px!important;font-weight:1000!important;text-shadow:0 1px 0 rgba(255,255,255,.55)!important;box-shadow:0 4px 0 #6f1b36!important}
-      .id-card.vip-card .designation{background:linear-gradient(110deg,#54142d,#982b4c,#54142d)!important;color:#fff!important;border:3px solid #e8c66e!important;border-radius:18px!important;font-size:clamp(14px,3.8vw,19px)!important;font-weight:1000!important;letter-spacing:.3px!important;padding:9px 13px!important;box-shadow:0 3px 0 rgba(74,18,39,.2)!important;text-shadow:0 1px 1px rgba(0,0,0,.3)!important}
-      .id-card.vip-card .member-name{color:#51172e!important;font-weight:900!important}
-      .id-card.vip-card .member-id-line{border:2px solid #c89a43!important;background:linear-gradient(90deg,#fff8df,#f1d995)!important}
-      .id-card.vip-card .member-id-badge{background:linear-gradient(110deg,#fff1bd,#d7ad51)!important;color:#45152b!important;border:2px solid #9b6d25!important}
-      .id-card.vip-card .info-icon{background:#5b1732!important;color:#fff4d5!important;border:1px solid #d8b45f!important}
-      .id-card.vip-card .info-label,.id-card.vip-card .info-value{color:#321c24!important;font-weight:800!important}
+      /* VIP CARD — distinct Royal Purple / Antique Gold / Ivory theme */
+      .id-card.vip-card{background:linear-gradient(145deg,#fffdf4 0%,#f1e8d4 52%,#fffaf0 100%)!important;border:7px solid #c5a04a!important;box-shadow:0 10px 28px rgba(35,15,55,.28)!important}
+      .id-card.vip-card .id-header,.id-card.vip-card .id-footer{background:linear-gradient(110deg,#21103f 0%,#48236f 52%,#21103f 100%)!important;color:#fff8e8!important;border-color:#e5c66f!important}
+      .id-card.vip-card .card-title.vip-card-title{background:linear-gradient(110deg,#3a185c,#d9b65b,#3a185c)!important;color:#fff9e9!important;border:3px solid #fff0c2!important;border-radius:0 0 24px 24px!important;letter-spacing:2px!important;font-weight:1000!important;text-shadow:0 2px 3px rgba(0,0,0,.45)!important;box-shadow:0 4px 0 #21103f!important}
+      .id-card.vip-card .designation{background:linear-gradient(110deg,#281044,#563078,#281044)!important;color:#fff!important;border:3px solid #e8c66e!important;border-radius:18px!important;font-size:clamp(14px,3.8vw,19px)!important;font-weight:1000!important;letter-spacing:.3px!important;padding:9px 13px!important;box-shadow:0 3px 0 rgba(35,15,55,.25)!important;text-shadow:0 1px 1px rgba(0,0,0,.3)!important}
+      .id-card.vip-card .member-name{color:#32164f!important;font-weight:900!important}
+      .id-card.vip-card .member-id-line{border:2px solid #c5a04a!important;background:linear-gradient(90deg,#fff9df,#f0d995)!important}
+      .id-card.vip-card .member-id-badge{background:linear-gradient(110deg,#fff1bd,#d7ad51)!important;color:#32164f!important;border:2px solid #9b6d25!important}
+      .id-card.vip-card .info-icon{background:#38205b!important;color:#fff4d5!important;border:1px solid #d8b45f!important}
+      .id-card.vip-card .info-label,.id-card.vip-card .info-value{color:#2c2035!important;font-weight:800!important}
       .id-card.vip-card .card-lower-grid{border-color:#c69b4d!important}
       .id-card.vip-card .status{background:linear-gradient(110deg,#176b45,#0b8a59)!important;border:2px solid #f1d58a!important;color:white!important}
       .id-card.vip-card,.id-card.vip-card *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
