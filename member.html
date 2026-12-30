@@ -176,8 +176,11 @@ async function verifyMember(){
 
     if(regularResult.error){
       console.warn("Regular member lookup failed:",regularResult.error.message);
-    }else if(Array.isArray(regularResult.data) && regularResult.data.length){
-      member=regularResult.data[0];
+    }else{
+      const regularRows=Array.isArray(regularResult.data)
+        ? regularResult.data
+        : (regularResult.data ? [regularResult.data] : []);
+      if(regularRows.length) member=regularRows[0];
     }
 
     // VIP/Public Representative IDs (PR-xxxxxx) are stored separately.
@@ -194,8 +197,12 @@ async function verifyMember(){
         return;
       }
 
-      if(Array.isArray(representativeResult.data) && representativeResult.data.length){
-        const representative=representativeResult.data[0];
+      const representativeRows=Array.isArray(representativeResult.data)
+        ? representativeResult.data
+        : (representativeResult.data ? [representativeResult.data] : []);
+
+      if(representativeRows.length){
+        const representative=representativeRows[0];
         memberType="representative";
         member={
           full_name:representative.full_name,
@@ -207,6 +214,8 @@ async function verifyMember(){
           member_status:representative.representative_status,
           profile_photo_url:representative.photo_url
         };
+      }else{
+        console.warn("VIP lookup returned no row for:",memberId,representativeResult.data);
       }
     }
 
