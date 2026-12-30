@@ -165,36 +165,69 @@ async function verifyMember(){
   showStatus("Verifying member...","loading");
 
   try{
-    const {data,error}=await supabaseClient.rpc(
+    let member=null;
+    let memberType="member";
+
+    // First check the existing committee-member verification RPC.
+    const regularResult=await supabaseClient.rpc(
       "get_public_member",
       {lookup_member_id:memberId}
     );
 
-    if(error){
-      console.error("Verification error:",error);
-      showStatus("Verification service error. Please try again.","error");
-      return;
+    if(regularResult.error){
+      console.warn("Regular member lookup failed:",regularResult.error.message);
+    }else if(Array.isArray(regularResult.data) && regularResult.data.length){
+      member=regularResult.data[0];
     }
 
-    if(!data||data.length===0){
+    // VIP/Public Representative IDs (PR-xxxxxx) are stored separately.
+    // This RPC returns only the public fields needed for verification.
+    if(!member && /^PR-\d{6}$/.test(memberId)){
+      const representativeResult=await supabaseClient.rpc(
+        "get_public_representative",
+        {lookup_representative_id:memberId}
+      );
+
+      if(representativeResult.error){
+        console.error("Representative verification error:",representativeResult.error);
+        showStatus("VIP verification service is not ready. Please run the supplied Supabase SQL once.","error");
+        return;
+      }
+
+      if(Array.isArray(representativeResult.data) && representativeResult.data.length){
+        const representative=representativeResult.data[0];
+        memberType="representative";
+        member={
+          full_name:representative.full_name,
+          designation:representative.role,
+          member_id:representative.representative_id,
+          mobile:representative.mobile,
+          village:representative.constituency_name,
+          blood_group:null,
+          member_status:representative.representative_status,
+          profile_photo_url:representative.photo_url
+        };
+      }
+    }
+
+    if(!member){
       showStatus("Member not found, not approved, or currently inactive.","error");
       return;
     }
 
-    const member=data[0];
-
     document.getElementById("memberName").textContent=member.full_name||"—";
     document.getElementById("memberDesignation").textContent=member.designation||"Member";
     document.getElementById("memberDesignation2").textContent=member.designation||"—";
-    document.getElementById("memberId").textContent=member.member_id||"—";
+    document.getElementById("memberId").textContent=member.member_id||memberId;
     document.getElementById("memberMobile").textContent=member.mobile||"—";
     document.getElementById("memberVillage").textContent=member.village||"—";
     document.getElementById("memberBlood").textContent=member.blood_group||"—";
 
     const statusElement=document.getElementById("memberStatus");
-    statusElement.textContent=member.member_status||"Active";
+    const statusText=String(member.member_status||"Active");
+    statusElement.textContent=statusText;
     statusElement.className="value "+(
-      member.member_status==="active"?"active":"inactive"
+      /^(active|current)$/i.test(statusText)?"active":"inactive"
     );
 
     const photoElement=document.getElementById("memberPhoto");
@@ -205,7 +238,7 @@ async function verifyMember(){
     }
 
     const memberURL=new URL("member.html",window.location.href);
-    memberURL.searchParams.set("id",member.member_id);
+    memberURL.searchParams.set("id",member.member_id||memberId);
 
     const qrURL=
       "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data="+
@@ -214,7 +247,7 @@ async function verifyMember(){
     document.getElementById("memberQR").src=qrURL;
 
     memberCard.style.display="block";
-    showStatus("Member verified successfully.","success");
+    showStatus(memberType==="representative"?"Public Representative VIP ID verified successfully.":"Member verified successfully.","success");
 
     memberCard.scrollIntoView({
       behavior:"smooth",
