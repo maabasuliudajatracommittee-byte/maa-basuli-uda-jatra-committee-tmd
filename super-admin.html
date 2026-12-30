@@ -6824,6 +6824,7 @@ async function generateAllMembersCollagePDF(){
     win.document.open();
     win.document.write(doc.replace('</body>', `
       <div id="pdf-status" style="position:fixed;top:8px;left:0;right:0;z-index:99999;text-align:center;background:#fff;padding:8px;font:14px Arial">Preparing all member ID cards PDF…</div>
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>
       <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script>
       
       <script>
@@ -6832,6 +6833,8 @@ async function generateAllMembersCollagePDF(){
           const imgs=[...document.images];
           await Promise.all(imgs.map(im=>im.complete?Promise.resolve():new Promise(resolve=>{im.onload=resolve;im.onerror=resolve;})));
           await new Promise(resolve=>setTimeout(resolve,700));
+          if(!window.jspdf || !window.jspdf.jsPDF) throw new Error('PDF library could not load. Check internet connection and allow cdnjs.cloudflare.com.');
+          if(!window.html2canvas) throw new Error('ID card image library could not load. Check internet connection.');
           const {jsPDF}=window.jspdf;
           const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
           const cards=[...document.querySelectorAll('.id-card')];
