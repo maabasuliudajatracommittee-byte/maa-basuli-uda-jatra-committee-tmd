@@ -112,8 +112,8 @@
       <div class="detail"><span class="label" data-lang-en="Member ID" data-lang-or="ସଦସ୍ୟ ID" data-lang-hi="सदस्य ID">Member ID</span><span class="value" id="memberId">—</span></div>
       <div class="detail"><span class="label" data-lang-en="Member Status" data-lang-or="ସଦସ୍ୟ ସ୍ଥିତି" data-lang-hi="सदस्य स्थिति">Member Status</span><span class="value active" id="memberStatus">Active</span></div>
       <div class="detail"><span class="label" data-lang-en="Mobile Number" data-lang-or="ମୋବାଇଲ୍ ନମ୍ବର" data-lang-hi="मोबाइल नंबर">Mobile Number</span><span class="value" id="memberMobile">—</span></div>
-      <div class="detail"><span class="label" data-lang-en="Village" data-lang-or="ଗ୍ରାମ" data-lang-hi="गाँव">Village</span><span class="value" id="memberVillage">—</span></div>
-      <div class="detail"><span class="label" data-lang-en="Blood Group" data-lang-or="ରକ୍ତ ଗ୍ରୁପ୍" data-lang-hi="ब्लड ग्रुप">Blood Group</span><span class="value" id="memberBlood">—</span></div>
+      <div class="detail" id="memberVillageDetail"><span class="label" id="memberVillageLabel" data-lang-en="Village" data-lang-or="ଗ୍ରାମ" data-lang-hi="गाँव">Village</span><span class="value" id="memberVillage">—</span></div>
+      <div class="detail" id="memberBloodDetail"><span class="label" id="memberBloodLabel" data-lang-en="Blood Group" data-lang-or="ରକ୍ତ ଗ୍ରୁପ୍" data-lang-hi="ब्लड ग्रुप">Blood Group</span><span class="value" id="memberBlood">—</span></div>
       <div class="detail"><span class="label" data-lang-en="Designation" data-lang-or="ପଦବୀ" data-lang-hi="पद">Designation</span><span class="value" id="memberDesignation2">—</span></div>
     </div>
 
@@ -210,6 +210,8 @@ async function verifyMember(){
           member_id:representative.representative_id,
           mobile:representative.mobile,
           village:representative.constituency_name,
+          term_start:representative.term_start,
+          term_end:representative.term_end,
           blood_group:null,
           member_status:representative.representative_status,
           profile_photo_url:representative.photo_url
@@ -229,8 +231,35 @@ async function verifyMember(){
     document.getElementById("memberDesignation2").textContent=member.designation||"—";
     document.getElementById("memberId").textContent=member.member_id||memberId;
     document.getElementById("memberMobile").textContent=member.mobile||"—";
+    const villageLabel=document.getElementById("memberVillageLabel");
+    const bloodLabel=document.getElementById("memberBloodLabel");
+    const villageDetail=document.getElementById("memberVillageDetail");
+    const bloodDetail=document.getElementById("memberBloodDetail");
     document.getElementById("memberVillage").textContent=member.village||"—";
     document.getElementById("memberBlood").textContent=member.blood_group||"—";
+
+    if(memberType==="representative"){
+      villageLabel.textContent="Gram Panchayat";
+      villageLabel.dataset.langEn="Gram Panchayat";
+      villageLabel.dataset.langOr="ଗ୍ରାମ ପଞ୍ଚାୟତ";
+      villageLabel.dataset.langHi="ग्राम पंचायत";
+      bloodLabel.textContent="Term Period";
+      bloodLabel.dataset.langEn="Term Period";
+      bloodLabel.dataset.langOr="କାର୍ଯ୍ୟକାଳ";
+      bloodLabel.dataset.langHi="कार्यकाल";
+      const startYear=member.term_start?String(member.term_start).slice(0,4):"";
+      const endYear=member.term_end?String(member.term_end).slice(0,4):"";
+      document.getElementById("memberBlood").textContent=(startYear&&endYear)?`${startYear}–${endYear}`:(startYear||endYear||"—");
+    }else{
+      villageLabel.textContent="Village";
+      villageLabel.dataset.langEn="Village";
+      villageLabel.dataset.langOr="ଗ୍ରାମ";
+      villageLabel.dataset.langHi="गाँव";
+      bloodLabel.textContent="Blood Group";
+      bloodLabel.dataset.langEn="Blood Group";
+      bloodLabel.dataset.langOr="ରକ୍ତ ଗ୍ରୁପ୍";
+      bloodLabel.dataset.langHi="ब्लड ग्रुप";
+    }
 
     const statusElement=document.getElementById("memberStatus");
     const statusText=String(member.member_status||"Active");
