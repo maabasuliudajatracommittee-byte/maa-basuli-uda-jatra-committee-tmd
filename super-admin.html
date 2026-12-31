@@ -3437,11 +3437,9 @@ async function downloadMemberIdCard(id){
             if(rect.width<100||rect.height<100) throw new Error('Could not measure the complete ID Card.');
             const canvas=await window.html2canvas(card,{scale:2,backgroundColor:'#ffffff',useCORS:true,allowTaint:false,logging:false,scrollX:0,scrollY:0,windowWidth:document.documentElement.clientWidth,windowHeight:document.documentElement.clientHeight});
             const {jsPDF}=window.jspdf;
-            const pageW=100,pageH=140;
-            const fitScale=Math.min(pageW/canvas.width,pageH/canvas.height);
-            const cardW=canvas.width*fitScale,cardH=canvas.height*fitScale;
-            const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:[pageW,pageH],compress:true});
-            const x=(pageW-cardW)/2; const y=(pageH-cardH)/2;
+            const cardW=85; const cardH=canvas.height/canvas.width*cardW;
+            const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+            const x=(210-cardW)/2; const y=(297-cardH)/2;
             pdf.addImage(canvas.toDataURL('image/png'),'PNG',x,y,cardW,cardH,undefined,'FAST');
             const memberId=${JSON.stringify(String(member.member_id||'Member'))};
             pdf.save('Maa-Basuli-'+memberId.replace(/[^a-z0-9_-]/gi,'-')+'-ID-Card.pdf');
@@ -6822,7 +6820,18 @@ async function printAllApprovedMemberIDCards(){
     const win=window.open("","_blank");
     if(!win) throw new Error("Allow pop-ups for this website, then try again.");
     win.document.open();
-    win.document.write(collageDocumentHTML(list,branding,"Maa Basuli — All Approved Member ID Cards",true));
+    const printDoc=collageDocumentHTML(list,branding,"Maa Basuli — All Approved Member ID Cards",true);
+    const exactPrintCss=`<style id="approved-member-exact-size-print">
+      @page{size:100mm 140mm;margin:0!important}
+      @media print{
+        html,body{width:100mm!important;height:140mm!important;min-width:100mm!important;min-height:140mm!important;margin:0!important;padding:0!important;background:#fff!important;overflow:visible!important}
+        .toolbar,.collage-title{display:none!important}
+        .print-id-page{width:100mm!important;height:140mm!important;min-height:140mm!important;max-height:140mm!important;margin:0!important;padding:0!important;overflow:hidden!important;display:flex!important;align-items:center!important;justify-content:center!important;break-after:page!important;page-break-after:always!important}
+        .print-id-page:last-child{break-after:auto!important;page-break-after:auto!important}
+        .id-card{width:100mm!important;max-width:100mm!important;height:140mm!important;min-height:140mm!important;max-height:140mm!important;margin:0!important;transform:none!important;transform-origin:top left!important;box-shadow:none!important;break-inside:avoid!important;page-break-inside:avoid!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+      }
+    </style>`;
+    win.document.write(printDoc.replace('</head>',exactPrintCss+'</head>'));
     win.document.close();
   }catch(e){alert("Print failed: "+(e.message||e));}
 }
@@ -6856,18 +6865,18 @@ async function generateAllMembersCollagePDF(){
           const cards=[...document.querySelectorAll('.id-card')];
           if(!cards.length) throw new Error('ID Card template milila nahi.');
           const {jsPDF}=window.jspdf;
-          const pageW=100,pageH=140;
-          const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:[pageW,pageH],compress:true});
+          const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:[100,140],compress:true});
           for(let i=0;i<cards.length;i++){
             status.textContent='Preparing ID Card '+(i+1)+' of '+cards.length+'…';
             await pause();
             const card=cards[i];
             const canvas=await window.html2canvas(card,{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false,scrollX:0,scrollY:0,windowWidth:Math.max(document.documentElement.clientWidth,card.scrollWidth),windowHeight:Math.max(document.documentElement.clientHeight,card.scrollHeight)});
-            const fitScale=Math.min(pageW/canvas.width,pageH/canvas.height);
-            const cardW=canvas.width*fitScale,cardH=canvas.height*fitScale;
-            if(i) pdf.addPage([pageW,pageH],'portrait');
+            const pageW=100,pageH=140;
             const imageData=canvas.toDataURL('image/png');
-            pdf.addImage(imageData,'PNG',(pageW-cardW)/2,(pageH-cardH)/2,cardW,cardH,undefined,'FAST');
+            if(i) pdf.addPage([pageW,pageH],'portrait');
+            const ratio=Math.min(pageW/canvas.width,pageH/canvas.height);
+            const imageW=canvas.width*ratio,imageH=canvas.height*ratio;
+            pdf.addImage(imageData,'PNG',(pageW-imageW)/2,(pageH-imageH)/2,imageW,imageH,undefined,'FAST');
             canvas.width=1;canvas.height=1;
             await pause();
           }
@@ -7100,18 +7109,16 @@ async function downloadAllPublicRepresentativeCardsPDF(){
           const cards=[...document.querySelectorAll('.id-card')];
           if(!cards.length) throw new Error('VIP ID Card template milila nahi.');
           const {jsPDF}=window.jspdf;
-          const pageW=100,pageH=140;
-          const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:[pageW,pageH],compress:true});
+          const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
           for(let i=0;i<cards.length;i++){
             status.textContent='Preparing Public Representative ID Card '+(i+1)+' of '+cards.length+'…';
             await pause();
             const card=cards[i];
             const canvas=await window.html2canvas(card,{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false,scrollX:0,scrollY:0,windowWidth:Math.max(document.documentElement.clientWidth,card.scrollWidth),windowHeight:Math.max(document.documentElement.clientHeight,card.scrollHeight)});
-            const fitScale=Math.min(pageW/canvas.width,pageH/canvas.height);
-            const cardW=canvas.width*fitScale,cardH=canvas.height*fitScale;
-            if(i)pdf.addPage([pageW,pageH],'portrait');
-            const imageData=canvas.toDataURL('image/png');
-            pdf.addImage(imageData,'PNG',(pageW-cardW)/2,(pageH-cardH)/2,cardW,cardH,undefined,'FAST');
+            const cardW=85,cardH=canvas.height/canvas.width*cardW;
+            if(i)pdf.addPage('a4','portrait');
+            const imageData=canvas.toDataURL('image/jpeg',0.98);
+            pdf.addImage(imageData,'JPEG',(210-cardW)/2,(297-cardH)/2,cardW,cardH,undefined,'FAST');
             canvas.width=1;canvas.height=1;
             await pause();
           }
@@ -7155,8 +7162,7 @@ async function printPublicRepresentativeCard(id){
     `;
     doc=doc.replace('</head>','<style id="vip-card-final-theme">'+vipCss+'</style></head>');
     const toolbar='<div class="toolbar" style="position:sticky;top:0;z-index:99999;background:#fff;padding:12px;text-align:center"><button id="vip-pdf-download" style="padding:11px 18px;background:#54142d;color:white;border:2px solid #d8b45f;border-radius:8px;font-weight:900">Download VIP ID Card PDF</button></div>';
-    const pdfScripts=`<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script><script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script><script>document.getElementById('vip-pdf-download').addEventListener('click',async()=>{const b=document.getElementById('vip-pdf-download');try{b.disabled=true;b.textContent='Preparing PDF...';await Promise.all([...document.images].map(im=>im.complete?Promise.resolve():new Promise(r=>{im.onload=r;im.onerror=r;})));if(document.fonts?.ready)await document.fonts.ready;if(!window.jspdf?.jsPDF||!window.html2canvas)throw new Error('PDF libraries did not load.');const card=document.querySelector('.id-card');const c=await html2canvas(card,{scale:3,useCORS:true,allowTaint:false,backgroundColor:'#fff',logging:false,windowWidth:document.documentElement.clientWidth,windowHeight:document.documentElement.clientHeight});const {jsPDF}=window.jspdf;const w=85,h=c.height/c.width*w;const pageW=100,pageH=140;
-          const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:[pageW,pageH],compress:true});pdf.addImage(c.toDataURL('image/png'),'PNG',(210-w)/2,(297-h)/2,w,h,undefined,'FAST');pdf.save('Maa-Basuli-VIP-ID-Card.pdf');}catch(e){alert('VIP PDF failed: '+(e.message||e));}finally{b.disabled=false;b.textContent='Download VIP ID Card PDF';}});<\/script>`;
+    const pdfScripts=`<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script><script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script><script>document.getElementById('vip-pdf-download').addEventListener('click',async()=>{const b=document.getElementById('vip-pdf-download');try{b.disabled=true;b.textContent='Preparing PDF...';await Promise.all([...document.images].map(im=>im.complete?Promise.resolve():new Promise(r=>{im.onload=r;im.onerror=r;})));if(document.fonts?.ready)await document.fonts.ready;if(!window.jspdf?.jsPDF||!window.html2canvas)throw new Error('PDF libraries did not load.');const card=document.querySelector('.id-card');const c=await html2canvas(card,{scale:3,useCORS:true,allowTaint:false,backgroundColor:'#fff',logging:false,windowWidth:document.documentElement.clientWidth,windowHeight:document.documentElement.clientHeight});const {jsPDF}=window.jspdf;const w=85,h=c.height/c.width*w;const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});pdf.addImage(c.toDataURL('image/png'),'PNG',(210-w)/2,(297-h)/2,w,h,undefined,'FAST');pdf.save('Maa-Basuli-VIP-ID-Card.pdf');}catch(e){alert('VIP PDF failed: '+(e.message||e));}finally{b.disabled=false;b.textContent='Download VIP ID Card PDF';}});<\/script>`;
     win.document.open();win.document.write(doc.replace('<body>','<body>'+toolbar+pdfScripts));win.document.close();
   }catch(error){win.close();console.error('VIP ID Card error:',error);setPrMessage('VIP ID Card open hela nahi: '+(error.message||error),true);}
 }
