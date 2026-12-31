@@ -3435,7 +3435,7 @@ async function downloadMemberIdCard(id){
             if(!card) throw new Error('ID Card template not found.');
             const rect=card.getBoundingClientRect();
             if(rect.width<100||rect.height<100) throw new Error('Could not measure the complete ID Card.');
-            const canvas=await window.html2canvas(card,{scale:3,backgroundColor:'#ffffff',useCORS:true,allowTaint:false,logging:false,scrollX:0,scrollY:0,windowWidth:document.documentElement.clientWidth,windowHeight:document.documentElement.clientHeight});
+            const canvas=await window.html2canvas(card,{scale:2,backgroundColor:'#ffffff',useCORS:true,allowTaint:false,logging:false,scrollX:0,scrollY:0,windowWidth:document.documentElement.clientWidth,windowHeight:document.documentElement.clientHeight});
             const {jsPDF}=window.jspdf;
             const cardW=85; const cardH=canvas.height/canvas.width*cardW;
             const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
@@ -6783,7 +6783,7 @@ body{display:block!important;overflow-x:hidden!important;}
   .id-card .id-header .committee-title .location{font-size:1.9mm!important;line-height:1.1!important;margin-top:.7mm!important;}
 }
 </style>
-</head><body><h2 class="collage-title">${collageEscape(title)} — ${list.length} Members</h2><main>${cards}</main>${forPrint?`<script>window.addEventListener('load',()=>{const imgs=[...document.images];Promise.all(imgs.map(i=>i.complete?Promise.resolve():new Promise(r=>{i.onload=r;i.onerror=r}))).then(()=>setTimeout(()=>window.print(),1000));});<\\/script>`:''}</body></html>`;
+</head><body><h2 class="collage-title">${collageEscape(title)} — ${list.length} Members</h2><main>${cards}</main>${forPrint?`<script>window.addEventListener('load',()=>{const imgs=[...document.images];Promise.all(imgs.map(i=>i.complete?Promise.resolve():new Promise(r=>{i.onload=r;i.onerror=r}))).then(()=>setTimeout(()=>window.print(),1000));});<\/script>`:''}</body></html>`;
 }
 async function generateLatest20MemberCollage(){
   document.getElementById("memberCollageOptions")?.remove();
@@ -6829,48 +6829,57 @@ async function generateAllMembersCollagePDF(){
   document.getElementById("memberCollageOptions")?.remove();
   try{
     const list=getCollageMembers();
-    if(!list.length) throw new Error("No approved active members with Member ID were found.");
+    if(!list.length) throw new Error("No approved members with Member ID were found.");
     const branding=await getCollageBranding();
     const win=window.open("","_blank");
     if(!win) throw new Error("Allow pop-ups for this website, then try again.");
-    // Reuse the exact same ID-card HTML/design as the working Print All button.
     const doc=collageDocumentHTML(list,branding,"Maa Basuli — All Approved Member ID Cards",false);
-    win.document.open();
-    win.document.write(doc.replace('</body>', `
-      <div id="pdf-status" style="position:fixed;top:8px;left:0;right:0;z-index:99999;text-align:center;background:#fff;padding:8px;font:14px Arial">Preparing all member ID cards PDF…</div>
+    const pdfScript=`
+      <div id="pdf-status" style="position:fixed;top:8px;left:0;right:0;z-index:999999;text-align:center;background:#fff;padding:10px;font: bold 14px Arial;border-bottom:1px solid #ddd">Preparing PDF…</div>
       <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>
       <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script>
-      
       <script>
       window.addEventListener('load',async()=>{
+        const status=document.getElementById('pdf-status');
+        const pause=()=>new Promise(resolve=>setTimeout(resolve,40));
         try{
+          if(document.fonts?.ready) await document.fonts.ready;
           const imgs=[...document.images];
-          await Promise.all(imgs.map(im=>im.complete?Promise.resolve():new Promise(resolve=>{im.onload=resolve;im.onerror=resolve;})));
-          await new Promise(resolve=>setTimeout(resolve,700));
-          if(!window.jspdf || !window.jspdf.jsPDF) throw new Error('PDF library could not load. Check internet connection and allow cdnjs.cloudflare.com.');
-          if(!window.html2canvas) throw new Error('ID card image library could not load. Check internet connection.');
+          for(const im of imgs){
+            if(im.complete) continue;
+            await new Promise(resolve=>{im.addEventListener('load',resolve,{once:true});im.addEventListener('error',resolve,{once:true});setTimeout(resolve,12000);});
+          }
+          if(!window.jspdf?.jsPDF) throw new Error('PDF library load hela nahi. Internet connection check karantu.');
+          if(!window.html2canvas) throw new Error('Card image library load hela nahi. Internet connection check karantu.');
+          const cards=[...document.querySelectorAll('.id-card')];
+          if(!cards.length) throw new Error('ID Card template milila nahi.');
           const {jsPDF}=window.jspdf;
           const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
-          const cards=[...document.querySelectorAll('.id-card')];
           for(let i=0;i<cards.length;i++){
+            status.textContent='Preparing ID Card '+(i+1)+' of '+cards.length+'…';
+            await pause();
             const card=cards[i];
-            const canvas=await html2canvas(card,{scale:3,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false,windowWidth:document.documentElement.clientWidth,windowHeight:document.documentElement.clientHeight,scrollX:0,scrollY:0});
+            const canvas=await window.html2canvas(card,{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false,scrollX:0,scrollY:0,windowWidth:Math.max(document.documentElement.clientWidth,card.scrollWidth),windowHeight:Math.max(document.documentElement.clientHeight,card.scrollHeight)});
             const cardW=85;
             const cardH=canvas.height/canvas.width*cardW;
-            const x=(210-cardW)/2;
-            const y=(297-cardH)/2;
             if(i) pdf.addPage('a4','portrait');
-            pdf.addImage(canvas.toDataURL('image/png'),'PNG',x,y,cardW,cardH,undefined,'FAST');
+            const imageData=canvas.toDataURL('image/jpeg',0.98);
+            pdf.addImage(imageData,'JPEG',(210-cardW)/2,(297-cardH)/2,cardW,cardH,undefined,'FAST');
+            canvas.width=1;canvas.height=1;
+            await pause();
           }
-          document.getElementById('pdf-status')?.remove();
+          status.textContent='Saving PDF…';
+          await pause();
           pdf.save('Maa-Basuli-All-Approved-Member-ID-Cards.pdf');
-        }catch(error){console.error(error);document.getElementById('pdf-status').textContent='PDF ତିଆରି ହୋଇପାରିଲା ନାହିଁ। Internet connection ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।';}
+          status.textContent='PDF download started. You can close this tab.';
+        }catch(error){console.error('Bulk member PDF error:',error);if(status)status.textContent='PDF failed: '+(error.message||error);}
       });
-      <\/script></body>`));
+      <\/script>`;
+    win.document.open();
+    win.document.write(doc.replace('</body>',pdfScript+'</body>'));
     win.document.close();
   }catch(e){alert("PDF download failed: "+(e.message||e));}
 }
-
 
 /* =====================================================
    PUBLIC REPRESENTATIVES MANAGEMENT
@@ -7069,9 +7078,45 @@ async function downloadAllPublicRepresentativeCardsPDF(){
     doc=applyVipCardMarkup(doc,rows);
     const win=window.open("","_blank");
     if(!win) throw new Error("Allow pop-ups for this website, then try again.");
-    win.document.open();
-    win.document.write(doc.replace('</body>',`<div id="pdf-status" style="position:fixed;top:8px;left:0;right:0;z-index:99999;text-align:center;background:#fff;padding:8px;font:14px Arial">Preparing all Public Representative ID Cards PDF…</div><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\\/script><script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\\/script><script>window.addEventListener('load',async()=>{try{await Promise.all([...document.images].map(im=>im.complete?Promise.resolve():new Promise(resolve=>{im.onload=resolve;im.onerror=resolve;})));if(document.fonts?.ready)await document.fonts.ready;await new Promise(r=>setTimeout(r,500));if(!window.jspdf?.jsPDF||!window.html2canvas)throw new Error('PDF libraries did not load.');const {jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});const cards=[...document.querySelectorAll('.id-card')];for(let i=0;i<cards.length;i++){const card=cards[i];const canvas=await html2canvas(card,{scale:3,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false,windowWidth:document.documentElement.clientWidth,windowHeight:document.documentElement.clientHeight,scrollX:0,scrollY:0});const w=85,h=canvas.height/canvas.width*w;if(i)pdf.addPage('a4','portrait');pdf.addImage(canvas.toDataURL('image/png'),'PNG',(210-w)/2,(297-h)/2,w,h,undefined,'FAST');}document.getElementById('pdf-status')?.remove();pdf.save('Maa-Basuli-All-Public-Representative-ID-Cards.pdf');}catch(e){console.error(e);const s=document.getElementById('pdf-status');if(s)s.textContent='PDF failed: '+(e.message||e);}});<\\/script></body>`));
-    win.document.close();
+    const pdfScript=`
+      <div id="pdf-status" style="position:fixed;top:8px;left:0;right:0;z-index:999999;text-align:center;background:#fff;padding:10px;font:bold 14px Arial;border-bottom:1px solid #ddd">Preparing Public Representative PDF…</div>
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script>
+      <script>
+      window.addEventListener('load',async()=>{
+        const status=document.getElementById('pdf-status');
+        const pause=()=>new Promise(resolve=>setTimeout(resolve,40));
+        try{
+          if(document.fonts?.ready) await document.fonts.ready;
+          for(const im of [...document.images]){
+            if(im.complete) continue;
+            await new Promise(resolve=>{im.addEventListener('load',resolve,{once:true});im.addEventListener('error',resolve,{once:true});setTimeout(resolve,12000);});
+          }
+          if(!window.jspdf?.jsPDF) throw new Error('PDF library load hela nahi. Internet connection check karantu.');
+          if(!window.html2canvas) throw new Error('Card image library load hela nahi. Internet connection check karantu.');
+          const cards=[...document.querySelectorAll('.id-card')];
+          if(!cards.length) throw new Error('VIP ID Card template milila nahi.');
+          const {jsPDF}=window.jspdf;
+          const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+          for(let i=0;i<cards.length;i++){
+            status.textContent='Preparing Public Representative ID Card '+(i+1)+' of '+cards.length+'…';
+            await pause();
+            const card=cards[i];
+            const canvas=await window.html2canvas(card,{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false,scrollX:0,scrollY:0,windowWidth:Math.max(document.documentElement.clientWidth,card.scrollWidth),windowHeight:Math.max(document.documentElement.clientHeight,card.scrollHeight)});
+            const cardW=85,cardH=canvas.height/canvas.width*cardW;
+            if(i)pdf.addPage('a4','portrait');
+            const imageData=canvas.toDataURL('image/jpeg',0.98);
+            pdf.addImage(imageData,'JPEG',(210-cardW)/2,(297-cardH)/2,cardW,cardH,undefined,'FAST');
+            canvas.width=1;canvas.height=1;
+            await pause();
+          }
+          status.textContent='Saving PDF…';await pause();
+          pdf.save('Maa-Basuli-All-Public-Representative-ID-Cards.pdf');
+          status.textContent='PDF download started. You can close this tab.';
+        }catch(e){console.error('Public Representative PDF error:',e);if(status)status.textContent='PDF failed: '+(e.message||e);}
+      });
+      <\/script>`;
+    win.document.open();win.document.write(doc.replace('</body>',pdfScript+'</body>'));win.document.close();
   }catch(e){alert("Public Representative PDF failed: "+(e.message||e));}
 }
 
