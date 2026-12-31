@@ -1250,16 +1250,19 @@ body > nav {
             <input id="addressState" type="text" value="Odisha" readonly>
 
             <label data-lang-en="District" data-lang-or="ଜିଲ୍ଲା" data-lang-hi="जिला">District</label>
-            <input id="addressDistrict" type="text" list="odishaDistrictList" placeholder="Search District" autocomplete="off">
-            <datalist id="odishaDistrictList"></datalist>
+            <select id="addressDistrict" disabled>
+              <option value="">Select District</option>
+            </select>
 
             <label data-lang-en="Block / Sub-District" data-lang-or="ବ୍ଲକ୍ / ଉପଜିଲ୍ଲା" data-lang-hi="ब्लॉक / उप-जिला">Block / Sub-District</label>
-            <input id="addressBlock" type="text" list="odishaBlockList" placeholder="Search Block" autocomplete="off" disabled>
-            <datalist id="odishaBlockList"></datalist>
+            <select id="addressBlock" disabled>
+              <option value="">Select Block</option>
+            </select>
 
             <label data-lang-en="Village" data-lang-or="ଗ୍ରାମ" data-lang-hi="गाँव">Village</label>
-            <input id="village" type="text" list="odishaVillageList" placeholder="Search Village" autocomplete="off" disabled>
-            <datalist id="odishaVillageList"></datalist>
+            <select id="village" disabled>
+              <option value="">Select Village</option>
+            </select>
             <small id="addressDataStatus" style="display:block;margin-top:5px;color:#666;">Loading Odisha address list…</small>
 
             <label data-lang-en="Blood Group" data-lang-or="ରକ୍ତ ଗ୍ରୁପ୍" data-lang-hi="ब्लड ग्रुप">Blood Group</label>
@@ -1420,12 +1423,20 @@ function splitSavedAddress(value){
 }
 function getVillageName(value){return splitSavedAddress(value).village||"-";}
 function formatSavedAddress(village,block,district){return [village,block,district,"Odisha"].join(" | ");}
-function fillDatalist(id,values){
-  const list=document.getElementById(id); if(!list)return;
-  list.replaceChildren();
-  const fragment=document.createDocumentFragment();
-  values.forEach(value=>{const option=document.createElement("option");option.value=value;fragment.appendChild(option);});
-  list.appendChild(fragment);
+function fillSelect(id,values,placeholder){
+  const select=document.getElementById(id);
+  if(!select)return;
+  select.replaceChildren();
+  const first=document.createElement("option");
+  first.value="";
+  first.textContent=placeholder;
+  select.appendChild(first);
+  values.forEach(value=>{
+    const option=document.createElement("option");
+    option.value=value;
+    option.textContent=value;
+    select.appendChild(option);
+  });
 }
 function setAddressStatus(message,isError=false){
   const el=document.getElementById("addressDataStatus");
@@ -1435,20 +1446,21 @@ function getDistrictRecord(name){return odishaAddressData?.districts?.[name]||nu
 function populateBlockChoices(districtName,selectedBlock=""){
   const district=getDistrictRecord(districtName);
   const blocks=district?Object.keys(district.blocks||{}).sort((a,b)=>a.localeCompare(b)):[];
-  fillDatalist("odishaBlockList",blocks);
+  fillSelect("addressBlock",blocks,"Select Block");
   const blockInput=document.getElementById("addressBlock");
   blockInput.disabled=!blocks.length;
   blockInput.value=blocks.includes(selectedBlock)?selectedBlock:"";
-  fillDatalist("odishaVillageList",[]);
+  fillSelect("village",[],"Select Village");
   const villageInput=document.getElementById("village");
-  villageInput.value="";villageInput.disabled=true;
+  villageInput.value="";
+  villageInput.disabled=true;
   return blocks;
 }
 function populateVillageChoices(districtName,blockName,selectedVillage=""){
   const district=getDistrictRecord(districtName);
   const block=district?.blocks?.[blockName];
   const villages=(block?.villages||[]).filter(v=>v.village).map(v=>v.village).sort((a,b)=>a.localeCompare(b));
-  fillDatalist("odishaVillageList",villages);
+  fillSelect("village",villages,"Select Village");
   const villageInput=document.getElementById("village");
   villageInput.disabled=!villages.length;
   villageInput.value=villages.includes(selectedVillage)?selectedVillage:"";
@@ -1460,11 +1472,12 @@ async function loadOdishaAddressData(savedValue=""){
     if(!response.ok) throw new Error("HTTP "+response.status);
     odishaAddressData=await response.json();
     const districts=Object.keys(odishaAddressData.districts||{}).sort((a,b)=>a.localeCompare(b));
-    fillDatalist("odishaDistrictList",districts);
+    fillSelect("addressDistrict",districts,"Select District");
     const districtInput=document.getElementById("addressDistrict");
     const blockInput=document.getElementById("addressBlock");
     const villageInput=document.getElementById("village");
     const saved=splitSavedAddress(savedValue);
+    districtInput.disabled=false;
     districtInput.value=districts.includes(saved.district)?saved.district:"";
     populateBlockChoices(districtInput.value,saved.block);
     if(districtInput.value && saved.block){
@@ -1475,20 +1488,9 @@ async function loadOdishaAddressData(savedValue=""){
       populateBlockChoices(districtInput.value);
       setAddressStatus("Select a Block, then select a Village.");
     };
-    districtInput.oninput=()=>{
-      if(!getDistrictRecord(districtInput.value)){
-        blockInput.value="";blockInput.disabled=true;villageInput.value="";villageInput.disabled=true;
-        fillDatalist("odishaBlockList",[]);fillDatalist("odishaVillageList",[]);
-      }
-    };
     blockInput.onchange=()=>{
       populateVillageChoices(districtInput.value,blockInput.value);
-      setAddressStatus("Select your Village from the list.");
-    };
-    blockInput.oninput=()=>{
-      if(!getDistrictRecord(districtInput.value)?.blocks?.[blockInput.value]){
-        villageInput.value="";villageInput.disabled=true;fillDatalist("odishaVillageList",[]);
-      }
+      setAddressStatus("Select your Village.");
     };
     addressDataReady=true;
     setAddressStatus("Odisha address list loaded: "+districts.length+" districts.");
