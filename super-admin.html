@@ -3438,10 +3438,10 @@ async function downloadMemberIdCard(id){
             const canvas=await window.html2canvas(card,{scale:2,backgroundColor:'#ffffff',useCORS:true,allowTaint:false,logging:false,scrollX:0,scrollY:0,windowWidth:document.documentElement.clientWidth,windowHeight:document.documentElement.clientHeight});
             const {jsPDF}=window.jspdf;
             const pageW=100,pageH=140;
-            const ratio=Math.min(pageW/canvas.width,pageH/canvas.height);
-            const cardW=canvas.width*ratio,cardH=canvas.height*ratio;
+            const fitScale=Math.min(pageW/canvas.width,pageH/canvas.height);
+            const cardW=canvas.width*fitScale,cardH=canvas.height*fitScale;
             const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:[pageW,pageH],compress:true});
-            const x=(pageW-cardW)/2,y=(pageH-cardH)/2;
+            const x=(pageW-cardW)/2; const y=(pageH-cardH)/2;
             pdf.addImage(canvas.toDataURL('image/png'),'PNG',x,y,cardW,cardH,undefined,'FAST');
             const memberId=${JSON.stringify(String(member.member_id||'Member'))};
             pdf.save('Maa-Basuli-'+memberId.replace(/[^a-z0-9_-]/gi,'-')+'-ID-Card.pdf');
@@ -6863,8 +6863,8 @@ async function generateAllMembersCollagePDF(){
             await pause();
             const card=cards[i];
             const canvas=await window.html2canvas(card,{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false,scrollX:0,scrollY:0,windowWidth:Math.max(document.documentElement.clientWidth,card.scrollWidth),windowHeight:Math.max(document.documentElement.clientHeight,card.scrollHeight)});
-            const fit=Math.min(pageW/canvas.width,pageH/canvas.height);
-            const cardW=canvas.width*fit,cardH=canvas.height*fit;
+            const fitScale=Math.min(pageW/canvas.width,pageH/canvas.height);
+            const cardW=canvas.width*fitScale,cardH=canvas.height*fitScale;
             if(i) pdf.addPage([pageW,pageH],'portrait');
             const imageData=canvas.toDataURL('image/png');
             pdf.addImage(imageData,'PNG',(pageW-cardW)/2,(pageH-cardH)/2,cardW,cardH,undefined,'FAST');
@@ -7107,8 +7107,8 @@ async function downloadAllPublicRepresentativeCardsPDF(){
             await pause();
             const card=cards[i];
             const canvas=await window.html2canvas(card,{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false,scrollX:0,scrollY:0,windowWidth:Math.max(document.documentElement.clientWidth,card.scrollWidth),windowHeight:Math.max(document.documentElement.clientHeight,card.scrollHeight)});
-            const fit=Math.min(pageW/canvas.width,pageH/canvas.height);
-            const cardW=canvas.width*fit,cardH=canvas.height*fit;
+            const fitScale=Math.min(pageW/canvas.width,pageH/canvas.height);
+            const cardW=canvas.width*fitScale,cardH=canvas.height*fitScale;
             if(i)pdf.addPage([pageW,pageH],'portrait');
             const imageData=canvas.toDataURL('image/png');
             pdf.addImage(imageData,'PNG',(pageW-cardW)/2,(pageH-cardH)/2,cardW,cardH,undefined,'FAST');
@@ -7155,7 +7155,8 @@ async function printPublicRepresentativeCard(id){
     `;
     doc=doc.replace('</head>','<style id="vip-card-final-theme">'+vipCss+'</style></head>');
     const toolbar='<div class="toolbar" style="position:sticky;top:0;z-index:99999;background:#fff;padding:12px;text-align:center"><button id="vip-pdf-download" style="padding:11px 18px;background:#54142d;color:white;border:2px solid #d8b45f;border-radius:8px;font-weight:900">Download VIP ID Card PDF</button></div>';
-    const pdfScripts=`<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script><script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script><script>document.getElementById('vip-pdf-download').addEventListener('click',async()=>{const b=document.getElementById('vip-pdf-download');try{b.disabled=true;b.textContent='Preparing PDF...';await Promise.all([...document.images].map(im=>im.complete?Promise.resolve():new Promise(r=>{im.onload=r;im.onerror=r;})));if(document.fonts?.ready)await document.fonts.ready;if(!window.jspdf?.jsPDF||!window.html2canvas)throw new Error('PDF libraries did not load.');const card=document.querySelector('.id-card');const c=await html2canvas(card,{scale:3,useCORS:true,allowTaint:false,backgroundColor:'#fff',logging:false,windowWidth:document.documentElement.clientWidth,windowHeight:document.documentElement.clientHeight});const {jsPDF}=window.jspdf;const pageW=100,pageH=140,fit=Math.min(pageW/c.width,pageH/c.height),w=c.width*fit,h=c.height*fit;const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:[pageW,pageH],compress:true});pdf.addImage(c.toDataURL('image/png'),'PNG',(pageW-w)/2,(pageH-h)/2,w,h,undefined,'FAST');pdf.save('Maa-Basuli-VIP-ID-Card.pdf');}catch(e){alert('VIP PDF failed: '+(e.message||e));}finally{b.disabled=false;b.textContent='Download VIP ID Card PDF';}});<\/script>`;
+    const pdfScripts=`<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script><script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script><script>document.getElementById('vip-pdf-download').addEventListener('click',async()=>{const b=document.getElementById('vip-pdf-download');try{b.disabled=true;b.textContent='Preparing PDF...';await Promise.all([...document.images].map(im=>im.complete?Promise.resolve():new Promise(r=>{im.onload=r;im.onerror=r;})));if(document.fonts?.ready)await document.fonts.ready;if(!window.jspdf?.jsPDF||!window.html2canvas)throw new Error('PDF libraries did not load.');const card=document.querySelector('.id-card');const c=await html2canvas(card,{scale:3,useCORS:true,allowTaint:false,backgroundColor:'#fff',logging:false,windowWidth:document.documentElement.clientWidth,windowHeight:document.documentElement.clientHeight});const {jsPDF}=window.jspdf;const w=85,h=c.height/c.width*w;const pageW=100,pageH=140;
+          const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:[pageW,pageH],compress:true});pdf.addImage(c.toDataURL('image/png'),'PNG',(210-w)/2,(297-h)/2,w,h,undefined,'FAST');pdf.save('Maa-Basuli-VIP-ID-Card.pdf');}catch(e){alert('VIP PDF failed: '+(e.message||e));}finally{b.disabled=false;b.textContent='Download VIP ID Card PDF';}});<\/script>`;
     win.document.open();win.document.write(doc.replace('<body>','<body>'+toolbar+pdfScripts));win.document.close();
   }catch(error){win.close();console.error('VIP ID Card error:',error);setPrMessage('VIP ID Card open hela nahi: '+(error.message||error),true);}
 }
