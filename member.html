@@ -235,7 +235,12 @@ async function verifyMember(){
     const bloodLabel=document.getElementById("memberBloodLabel");
     const villageDetail=document.getElementById("memberVillageDetail");
     const bloodDetail=document.getElementById("memberBloodDetail");
-    document.getElementById("memberVillage").textContent=member.village||"—";
+    const savedAddress=String(member.village||"").trim();
+    const addressParts=savedAddress.split(" | ").map(part=>part.trim());
+    const completeAddress=addressParts.length===4
+      ? `Village: ${addressParts[0]}, Block: ${addressParts[1]}, District: ${addressParts[2]}, State: ${addressParts[3]}`
+      : savedAddress;
+    document.getElementById("memberVillage").textContent=completeAddress||"—";
     document.getElementById("memberBlood").textContent=member.blood_group||"—";
 
     if(memberType==="representative"){
@@ -251,10 +256,10 @@ async function verifyMember(){
       const endYear=member.term_end?String(member.term_end).slice(0,4):"";
       document.getElementById("memberBlood").textContent=(startYear&&endYear)?`${startYear}–${endYear}`:(startYear||endYear||"—");
     }else{
-      villageLabel.textContent="Village";
-      villageLabel.dataset.langEn="Village";
-      villageLabel.dataset.langOr="ଗ୍ରାମ";
-      villageLabel.dataset.langHi="गाँव";
+      villageLabel.textContent="Full Address";
+      villageLabel.dataset.langEn="Full Address";
+      villageLabel.dataset.langOr="ସମ୍ପୂର୍ଣ୍ଣ ଠିକଣା";
+      villageLabel.dataset.langHi="पूरा पता";
       bloodLabel.textContent="Blood Group";
       bloodLabel.dataset.langEn="Blood Group";
       bloodLabel.dataset.langOr="ରକ୍ତ ଗ୍ରୁପ୍";
