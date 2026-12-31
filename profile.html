@@ -1622,8 +1622,7 @@ async function renderProfileMasterIdCard(profile){
   try{
     const wrapper=document.querySelector('.id-card-wrapper');
     if(!wrapper)return;
-    // The old profile-only card is hidden. The preview below is generated from
-    // the exact same collageDocumentHTML/collageCardHTML master used by Super Admin.
+    // Profile preview uses the unchanged Super Admin collage master document.
     wrapper.style.display='none';
     let frame=document.getElementById('profileMasterIdCardFrame');
     if(!frame){
@@ -1631,7 +1630,7 @@ async function renderProfileMasterIdCard(profile){
       frame.id='profileMasterIdCardFrame';
       frame.title='Official Member ID Card';
       frame.setAttribute('scrolling','no');
-      frame.style.cssText='display:block;width:100%;max-width:480px;height:560px;border:0;background:transparent;overflow:hidden;margin:0 auto;';
+      frame.style.cssText='display:block;width:100%;max-width:760px;height:900px;border:0;background:transparent;overflow:hidden;margin:0 auto;';
       wrapper.parentNode.insertBefore(frame,wrapper.nextSibling);
     }
     const branding=await getCollageBranding();
@@ -1639,31 +1638,14 @@ async function renderProfileMasterIdCard(profile){
       try{
         const doc=frame.contentDocument;
         if(!doc)return;
-        let fitStyle=doc.getElementById('profile-master-preview-fit');
-        if(!fitStyle){
-          fitStyle=doc.createElement('style');
-          fitStyle.id='profile-master-preview-fit';
-          fitStyle.textContent=`
-            html,body{margin:0!important;padding:0!important;min-height:0!important;height:auto!important;overflow:hidden!important;background:transparent!important}
-            .collage-title{display:none!important}
-            html,body,main{width:100%!important;min-width:0!important;max-width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:hidden!important}
-            .print-id-page,.pdf-page{box-sizing:border-box!important;width:100%!important;min-width:0!important;min-height:0!important;height:auto!important;max-height:none!important;display:flex!important;align-items:flex-start!important;justify-content:center!important;padding:0!important;margin:0!important;overflow:visible!important;page-break-after:auto!important;break-after:auto!important}
-            .id-card{box-sizing:border-box!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;width:480px!important;max-width:calc(100vw - 20px)!important;min-width:0!important;min-height:0!important;height:auto!important;max-height:none!important;aspect-ratio:auto!important;flex:0 0 auto!important;margin:0 auto!important;padding:0!important;transform:none!important;box-shadow:0 8px 25px rgba(0,0,0,.18)!important;overflow:hidden!important}
-            .id-card>.id-header,.id-card>.id-body,.id-card>.id-footer{position:relative!important;display:block!important;box-sizing:border-box!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;flex:0 0 auto!important}
-            .id-card>.id-header{height:112px!important;min-height:112px!important;max-height:112px!important;overflow:hidden!important}
-            .id-card>.id-body{overflow:visible!important;padding-bottom:12px!important}
-            @media(max-width:600px){.id-card{width:calc(100vw - 20px)!important;max-width:480px!important;min-height:0!important;height:auto!important;max-height:none!important}}
-          `;
-          doc.head.appendChild(fitStyle);
-        }
         const images=Array.from(doc.images||[]);
         await Promise.all(images.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=resolve;img.onerror=resolve;})));
-        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        await new Promise(resolve=>setTimeout(resolve,100));
         const card=doc.querySelector('.id-card');
         const article=doc.querySelector('.print-id-page');
-        const h=Math.ceil((card?.getBoundingClientRect().height||article?.scrollHeight||520)+8);
+        const h=Math.ceil(Math.max(card?.getBoundingClientRect().height||0,article?.scrollHeight||0,doc.body?.scrollHeight||0)+12);
         frame.style.height=h+'px';
-      }catch(e){console.warn('Master ID card preview sizing:',e);frame.style.height='560px';}
+      }catch(e){console.warn('Master ID card preview sizing:',e);frame.style.height='900px';}
     };
     frame.srcdoc=profileMasterCardDocument([{...profile,village:getVillageName(profile.village)}],branding,'Maa Basuli — Member ID Card',false);
   }catch(error){
@@ -1821,17 +1803,9 @@ document.getElementById("photoInput").addEventListener("change",async function()
 });
 
 function profileMasterCardDocument(list, branding, title, forPrint){
-  const html=collageDocumentHTML(list,branding,title,forPrint);
-  const masterFit=`<style id="profile-exact-super-admin-master-fit">
-    html,body,main{height:auto!important;min-height:0!important;max-height:none!important;}
-    .print-id-page,.pdf-page{height:auto!important;min-height:0!important;max-height:none!important;}
-    .id-card{box-sizing:border-box!important;width:480px!important;max-width:calc(100vw - 20px)!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;display:flex!important;flex-direction:column!important;flex:0 0 auto!important;overflow:hidden!important;}
-    .id-card>.id-header{height:112px!important;min-height:112px!important;max-height:112px!important;flex:0 0 112px!important;}
-    .id-card>.id-body,.id-card>.id-footer{height:auto!important;min-height:0!important;max-height:none!important;flex:0 0 auto!important;}
-    @media(max-width:600px){.id-card{width:calc(100vw - 20px)!important;max-width:480px!important;}}
-    @media print{.id-card{width:85mm!important;max-width:85mm!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0 auto!important;transform:none!important;}}
-  </style>`;
-  return html.includes('</head>')?html.replace('</head>',masterFit+'</head>'):html.replace('<body>',masterFit+'<body>');
+  // No profile-specific CSS overrides: retain the exact Super Admin master CSS,
+  // card dimensions, page layout, and role theme.
+  return collageDocumentHTML(list,branding,title,forPrint);
 }
 
 async function downloadIdCard(){
@@ -1859,8 +1833,8 @@ async function downloadIdCard(){
           const card=document.querySelector('.id-card');
           if(!card)throw new Error('ID card template not found.');
           const canvas=await html2canvas(card,{scale:3,useCORS:true,allowTaint:false,backgroundColor:null,logging:false,windowWidth:500,scrollX:0,scrollY:0});
-          const cardW=85;
-          const cardH=canvas.height/canvas.width*cardW;
+          const cardW=190;
+          const cardH=277;
           const x=(210-cardW)/2;
           const y=(297-cardH)/2;
           pdf.addImage(canvas.toDataURL('image/png'),'PNG',x,y,cardW,cardH,undefined,'FAST');
