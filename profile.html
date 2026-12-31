@@ -751,9 +751,6 @@ footer a{
 @media(max-width:380px){
   .id-card .id-header .committee-title{width:calc(100% - 125px)!important;}
 }
-
-/* Member profile is a standalone dashboard: hide public website chrome. */
-body > .topbar, body > header, body > footer { display:none !important; }
 </style>
 
 <style id="super-admin-matching-id-card">
@@ -1153,6 +1150,38 @@ body > nav {
 }
 </style>
 
+
+<style id="profile-dashboard-only-layout-fix">
+/* Member profile dashboard only: hide public website branding/navigation. */
+body > .topbar,
+body > header,
+body > .main-nav-wrap,
+body > .main-nav,
+body > nav,
+body > .site-header { display:none !important; }
+/* Keep the signed-in dashboard content visible and centered. */
+body > .container { margin-top: 12px !important; }
+/* Match the Super Admin bulk master card's 100:140 aspect ratio in preview. */
+#digitalIdSection .id-card-wrapper { width:100% !important; overflow:visible !important; }
+#digitalIdCard {
+  box-sizing:border-box !important;
+  width:min(720px, calc(100vw - 28px)) !important;
+  height:auto !important;
+  min-height:0 !important;
+  aspect-ratio:100 / 140 !important;
+  display:flex !important;
+  flex-direction:column !important;
+  margin:0 auto !important;
+  overflow:hidden !important;
+}
+#digitalIdCard > .id-header { flex:0 0 16.85% !important; height:auto !important; min-height:0 !important; }
+#digitalIdCard > .id-body { flex:1 1 auto !important; min-height:0 !important; display:flex !important; flex-direction:column !important; }
+#digitalIdCard .card-lower-grid { flex:1 1 auto !important; min-height:0 !important; }
+#digitalIdCard > .id-footer { flex:0 0 auto !important; }
+@media(max-width:600px){
+  #digitalIdCard { width:calc(100vw - 28px) !important; max-width:720px !important; }
+}
+</style>
 </head>
 
 <body>
@@ -1625,6 +1654,7 @@ async function renderProfileMasterIdCard(profile){
   try{
     const wrapper=document.querySelector('.id-card-wrapper');
     if(!wrapper)return;
+    // Profile preview uses the unchanged Super Admin collage master document.
     wrapper.style.display='none';
     let frame=document.getElementById('profileMasterIdCardFrame');
     if(!frame){
@@ -1632,36 +1662,24 @@ async function renderProfileMasterIdCard(profile){
       frame.id='profileMasterIdCardFrame';
       frame.title='Official Member ID Card';
       frame.setAttribute('scrolling','no');
-      frame.style.cssText='display:block;width:100%;max-width:760px;height:620px;border:0;background:transparent;overflow:hidden;margin:0 auto;';
+      frame.style.cssText='display:block;width:100%;max-width:760px;height:900px;border:0;background:transparent;overflow:hidden;margin:0 auto;';
       wrapper.parentNode.insertBefore(frame,wrapper.nextSibling);
     }
     const branding=await getCollageBranding();
-    const masterDoc=profileMasterCardDocument(
-      [{...profile,village:getVillageName(profile.village)}],
-      branding,
-      'Maa Basuli — Member ID Card',
-      false
-    );
-    const previewCss=`<style id="profile-master-preview-fit">
-      html,body{margin:0!important;padding:0!important;background:transparent!important;overflow:hidden!important}
-      .toolbar,.collage-title,.topbar,body>header,body>footer{display:none!important}
-      .container{width:100%!important;max-width:100%!important;margin:0!important;padding:0!important}
-      .print-id-page{width:100%!important;min-height:0!important;height:auto!important;max-height:none!important;margin:0 auto!important;padding:0!important;overflow:visible!important;display:flex!important;align-items:center!important;justify-content:center!important}
-      .id-card{width:480px!important;max-width:calc(100vw - 20px)!important;height:auto!important;min-height:0!important;max-height:none!important;margin:8px auto!important;transform:none!important;box-shadow:0 6px 20px rgba(0,0,0,.14)!important}
-    </style>`;
     frame.onload=async()=>{
       try{
         const doc=frame.contentDocument;
         if(!doc)return;
         const images=Array.from(doc.images||[]);
-        await Promise.all(images.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=resolve;img.onerror=resolve;setTimeout(resolve,10000)})));
-        await new Promise(resolve=>setTimeout(resolve,120));
+        await Promise.all(images.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=resolve;img.onerror=resolve;})));
+        await new Promise(resolve=>setTimeout(resolve,100));
         const card=doc.querySelector('.id-card');
-        const h=Math.ceil((card?.getBoundingClientRect().height||560)+24);
+        const article=doc.querySelector('.print-id-page');
+        const h=Math.ceil(Math.max(card?.getBoundingClientRect().height||0,article?.scrollHeight||0,doc.body?.scrollHeight||0)+12);
         frame.style.height=h+'px';
-      }catch(e){console.warn('Master ID card preview sizing:',e);frame.style.height='620px';}
+      }catch(e){console.warn('Master ID card preview sizing:',e);frame.style.height='900px';}
     };
-    frame.srcdoc=masterDoc.replace('</head>',previewCss+'</head>');
+    frame.srcdoc=profileMasterCardDocument([{...profile,village:getVillageName(profile.village)}],branding,'Maa Basuli — Member ID Card',false);
   }catch(error){
     console.error('Master ID card preview failed:',error);
     const frame=document.getElementById('profileMasterIdCardFrame');
@@ -1831,41 +1849,31 @@ async function downloadIdCard(){
   if(!win){alert("Allow pop-ups for this website, then try again.");return;}
   try{
     const branding=await getCollageBranding();
-    const doc=profileMasterCardDocument(
-      [{...currentProfile,village:getVillageName(currentProfile.village)}],
-      branding,
-      "Maa Basuli — Member ID Card",
-      false
-    );
+    const doc=profileMasterCardDocument([{...currentProfile,village:getVillageName(currentProfile.village)}],branding,"Maa Basuli — Member ID Card",false);
     const pdfEnhancement=`
       <div id="pdf-status" style="position:fixed;top:8px;left:0;right:0;z-index:99999;text-align:center;background:#fff;padding:8px;font:14px Arial">Preparing member ID card PDF…</div>
       <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script>
       <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>
       <script>
       window.addEventListener('load',async()=>{
-        const status=document.getElementById('pdf-status');
         try{
-          if(document.fonts?.ready) await document.fonts.ready;
           const imgs=[...document.images];
-          await Promise.all(imgs.map(im=>im.complete?Promise.resolve():new Promise(resolve=>{im.onload=resolve;im.onerror=resolve;setTimeout(resolve,12000)})));
-          if(!window.html2canvas) throw new Error('Card image library did not load. Check internet connection.');
-          if(!window.jspdf?.jsPDF) throw new Error('PDF library did not load. Check internet connection.');
+          await Promise.all(imgs.map(im=>im.complete?Promise.resolve():new Promise(resolve=>{im.onload=resolve;im.onerror=resolve;})));
+          await new Promise(resolve=>setTimeout(resolve,700));
+          const {jsPDF}=window.jspdf;
+          const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:[100,140],compress:true});
           const card=document.querySelector('.id-card');
           if(!card)throw new Error('ID card template not found.');
-          const canvas=await window.html2canvas(card,{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false,scrollX:0,scrollY:0,windowWidth:Math.max(document.documentElement.clientWidth,card.scrollWidth),windowHeight:Math.max(document.documentElement.clientHeight,card.scrollHeight)});
-          const {jsPDF}=window.jspdf;
-          const pageW=100,pageH=140;
-          const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:[pageW,pageH],compress:true});
-          const ratio=Math.min(pageW/canvas.width,pageH/canvas.height);
-          const imageW=canvas.width*ratio,imageH=canvas.height*ratio;
-          pdf.addImage(canvas.toDataURL('image/png'),'PNG',(pageW-imageW)/2,(pageH-imageH)/2,imageW,imageH,undefined,'FAST');
+          const canvas=await html2canvas(card,{scale:3,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false,windowWidth:Math.max(document.documentElement.clientWidth,card.scrollWidth),windowHeight:Math.max(document.documentElement.clientHeight,card.scrollHeight),scrollX:0,scrollY:0});
+          const cardW=100;
+          const cardH=140;
+          pdf.addImage(canvas.toDataURL('image/png'),'PNG',0,0,cardW,cardH,undefined,'FAST');
+          document.getElementById('pdf-status')?.remove();
           pdf.save((document.body.dataset.memberId||'member')+'-digital-id-card.pdf');
-          status.textContent='PDF download started. You can close this tab.';
-        }catch(error){console.error(error);if(status)status.textContent='PDF failed: '+(error.message||error);}
+        }catch(error){console.error(error);const status=document.getElementById('pdf-status');if(status)status.textContent='PDF ତିଆରି ହୋଇପାରିଲା ନାହିଁ। Internet connection ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।';}
       });
       <\/script>`;
-    const safeId=String(currentProfile.member_id).replace(/[&<>"']/g,'');
-    const finalDoc=doc.replace('<body>', '<body data-member-id="'+safeId+'">').replace('</body>',pdfEnhancement+'</body>');
+    const finalDoc=doc.replace('<body>', '<body data-member-id="'+String(currentProfile.member_id).replace(/[&<>"']/g,'')+'">').replace('</body>',pdfEnhancement+'</body>');
     win.document.open();win.document.write(finalDoc);win.document.close();
   }catch(error){win.close();alert("ID Card PDF download failed: "+(error.message||error));console.error(error);}
 }
@@ -1879,23 +1887,18 @@ async function printIdCard(){
   if(!win){alert("Allow pop-ups for this website, then try again.");return;}
   try{
     const branding=await getCollageBranding();
-    const masterDoc=profileMasterCardDocument(
-      [{...currentProfile,village:getVillageName(currentProfile.village)}],
-      branding,
-      "Maa Basuli — Member ID Card",
-      true
-    );
-    const exactPrintCss=`<style id="profile-master-exact-print">
+    win.document.open();
+    const masterDoc=profileMasterCardDocument([{...currentProfile,village:getVillageName(currentProfile.village)}],branding,"Maa Basuli — Member ID Card",true);
+    const exactPrintCss=`<style id="profile-exact-master-print-size">
       @page{size:100mm 140mm;margin:0!important}
       @media print{
-        html,body{width:100mm!important;height:140mm!important;min-width:100mm!important;min-height:140mm!important;margin:0!important;padding:0!important;background:#fff!important;overflow:visible!important}
+        html,body{width:100mm!important;height:140mm!important;min-width:100mm!important;min-height:140mm!important;margin:0!important;padding:0!important;background:#fff!important;overflow:hidden!important}
         .toolbar,.collage-title{display:none!important}
         .print-id-page{width:100mm!important;height:140mm!important;min-height:140mm!important;max-height:140mm!important;margin:0!important;padding:0!important;overflow:hidden!important;display:flex!important;align-items:center!important;justify-content:center!important;break-after:page!important;page-break-after:always!important}
         .print-id-page:last-child{break-after:auto!important;page-break-after:auto!important}
-        .id-card{box-sizing:border-box!important;width:100mm!important;max-width:100mm!important;height:140mm!important;min-height:140mm!important;max-height:140mm!important;margin:0!important;transform:none!important;box-shadow:none!important;break-inside:avoid!important;page-break-inside:avoid!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+        .id-card{width:100mm!important;max-width:100mm!important;height:140mm!important;min-height:140mm!important;max-height:140mm!important;margin:0!important;transform:none!important;box-shadow:none!important;break-inside:avoid!important;page-break-inside:avoid!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
       }
     </style>`;
-    win.document.open();
     win.document.write(masterDoc.replace('</head>',exactPrintCss+'</head>'));
     win.document.close();
   }catch(error){win.close();alert("ID Card print failed: "+(error.message||error));console.error(error);}
