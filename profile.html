@@ -1151,17 +1151,44 @@ body > nav {
 </style>
 
 
-<style id="member-dashboard-only-and-master-card-fix">
-/* Only the signed-in member profile page: hide public website chrome, keep dashboard and logout. */
-body.member-dashboard-only > .topbar,
-body.member-dashboard-only > header,
-body.member-dashboard-only > .main-nav-wrap,
-body.member-dashboard-only > nav,
-body.member-dashboard-only > .site-header,
-body.member-dashboard-only #mainNav,
-body.member-dashboard-only .menu-btn { display:none !important; }
-body.member-dashboard-only > .container { margin-top:12px !important; }
-#profileMasterIdCardFrame { display:block; width:520px; max-width:100%; border:0; margin:0 auto; overflow:hidden; background:transparent; }
+<style id="profile-dashboard-only-layout-fix">
+/* Member profile dashboard only: hide public website branding/navigation. */
+body > .topbar,
+body > header,
+body > .main-nav-wrap,
+body > .main-nav,
+body > nav,
+body > .site-header { display:none !important; }
+/* Keep the signed-in dashboard content visible and centered. */
+body > .container { margin-top: 12px !important; }
+/* Match the Super Admin bulk master card's 100:140 aspect ratio in preview. */
+#digitalIdSection .id-card-wrapper { width:100% !important; overflow:visible !important; }
+#digitalIdCard {
+  box-sizing:border-box !important;
+  width:min(720px, calc(100vw - 28px)) !important;
+  height:auto !important;
+  min-height:0 !important;
+  aspect-ratio:100 / 140 !important;
+  display:flex !important;
+  flex-direction:column !important;
+  margin:0 auto !important;
+  overflow:hidden !important;
+}
+#digitalIdCard > .id-header { flex:0 0 16.85% !important; height:auto !important; min-height:0 !important; }
+#digitalIdCard > .id-body { flex:1 1 auto !important; min-height:0 !important; display:flex !important; flex-direction:column !important; }
+#digitalIdCard .card-lower-grid { flex:1 1 auto !important; min-height:0 !important; }
+#digitalIdCard > .id-footer { flex:0 0 auto !important; }
+@media(max-width:600px){
+  #digitalIdCard { width:calc(100vw - 28px) !important; max-width:720px !important; }
+}
+</style>
+
+<style id="profile-dashboard-only-layout">
+  /* Member dashboard: hide the public website chrome; keep the dashboard and Logout. */
+  body > .topbar,
+  body > header,
+  body > .site-footer,
+  body > footer { display:none !important; }
 </style>
 </head>
 
@@ -1384,7 +1411,6 @@ async function loadSession(){
     return;
   }
   currentUser=data.session.user;
-  document.body.classList.add("member-dashboard-only");
   await loadProfile();
 }
 
@@ -1644,7 +1670,7 @@ async function renderProfileMasterIdCard(profile){
       frame.id='profileMasterIdCardFrame';
       frame.title='Official Member ID Card';
       frame.setAttribute('scrolling','no');
-      frame.style.cssText='display:block;width:520px;max-width:100%;height:720px;border:0;background:transparent;overflow:hidden;margin:0 auto;';
+      frame.style.cssText='display:block;width:100%;max-width:760px;height:900px;border:0;background:transparent;overflow:hidden;margin:0 auto;';
       wrapper.parentNode.insertBefore(frame,wrapper.nextSibling);
     }
     const branding=await getCollageBranding();
@@ -1657,13 +1683,11 @@ async function renderProfileMasterIdCard(profile){
         await new Promise(resolve=>setTimeout(resolve,100));
         const card=doc.querySelector('.id-card');
         const article=doc.querySelector('.print-id-page');
-        const h=Math.ceil((card?.getBoundingClientRect().height||article?.scrollHeight||0)+2);
+        const h=Math.ceil(Math.max(card?.getBoundingClientRect().height||0,article?.scrollHeight||0,doc.body?.scrollHeight||0)+12);
         frame.style.height=h+'px';
       }catch(e){console.warn('Master ID card preview sizing:',e);frame.style.height='900px';}
     };
-    const previewDoc=profileMasterCardDocument([{...profile,village:getVillageName(profile.village)}],branding,'Maa Basuli — Member ID Card',false);
-    const previewOnlyCss=`<style id="profile-card-preview-crop">html,body{margin:0!important;padding:0!important;background:transparent!important;overflow:hidden!important}.collage-title,.toolbar{display:none!important}.print-id-page{width:100%!important;min-height:0!important;height:auto!important;max-height:none!important;padding:0!important;margin:0!important;max-width:none!important;overflow:visible!important;break-after:auto!important;page-break-after:auto!important}.id-card{margin:0 auto!important;transform:none!important;box-shadow:0 8px 25px rgba(0,0,0,.18)!important}</style>`;
-    frame.srcdoc=previewDoc.replace('</head>',previewOnlyCss+'</head>');
+    frame.srcdoc=profileMasterCardDocument([{...profile,village:getVillageName(profile.village)}],branding,'Maa Basuli — Member ID Card',false);
   }catch(error){
     console.error('Master ID card preview failed:',error);
     const frame=document.getElementById('profileMasterIdCardFrame');
@@ -1825,7 +1849,7 @@ function profileMasterCardDocument(list, branding, title, forPrint){
 }
 
 async function downloadIdCard(){
-  if(!currentProfile||String(currentProfile.approval_status||"").toLowerCase().trim()!=="approved"||!currentProfile.member_id){
+  if(!currentProfile||String(currentProfile.approval_status||"").toLowerCase()!=="approved"||!currentProfile.member_id){
     alert("ID Card download will be available after Admin/Super Admin approval.");
     return;
   }
@@ -1834,38 +1858,34 @@ async function downloadIdCard(){
   try{
     const branding=await getCollageBranding();
     const doc=profileMasterCardDocument([{...currentProfile,village:getVillageName(currentProfile.village)}],branding,"Maa Basuli — Member ID Card",false);
-    const pdfScript=`
-      <div id="pdf-status" style="position:fixed;top:8px;left:0;right:0;z-index:999999;text-align:center;background:#fff;padding:10px;font:bold 14px Arial;border-bottom:1px solid #ddd">Preparing PDF…</div>
-      <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>
+    const pdfEnhancement=`
+      <div id="pdf-status" style="position:fixed;top:8px;left:0;right:0;z-index:99999;text-align:center;background:#fff;padding:8px;font:14px Arial">Preparing member ID card PDF…</div>
       <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script>
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>
       <script>
       window.addEventListener('load',async()=>{
-        const status=document.getElementById('pdf-status');
         try{
-          if(document.fonts?.ready) await document.fonts.ready;
           const imgs=[...document.images];
-          for(const im of imgs){if(!im.complete) await new Promise(resolve=>{im.addEventListener('load',resolve,{once:true});im.addEventListener('error',resolve,{once:true});setTimeout(resolve,12000);});}
-          if(!window.jspdf?.jsPDF) throw new Error('PDF library load hela nahi. Internet connection check karantu.');
-          if(!window.html2canvas) throw new Error('Card image library load hela nahi. Internet connection check karantu.');
-          const card=document.querySelector('.id-card');
-          if(!card) throw new Error('ID Card template milila nahi.');
+          await Promise.all(imgs.map(im=>im.complete?Promise.resolve():new Promise(resolve=>{im.onload=resolve;im.onerror=resolve;})));
+          await new Promise(resolve=>setTimeout(resolve,700));
           const {jsPDF}=window.jspdf;
           const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:[100,140],compress:true});
-          const canvas=await window.html2canvas(card,{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false,scrollX:0,scrollY:0,windowWidth:Math.max(document.documentElement.clientWidth,card.scrollWidth),windowHeight:Math.max(document.documentElement.clientHeight,card.scrollHeight)});
-          const pageW=100,pageH=140;
-          const ratio=Math.min(pageW/canvas.width,pageH/canvas.height);
-          const imageW=canvas.width*ratio,imageH=canvas.height*ratio;
-          pdf.addImage(canvas.toDataURL('image/png'),'PNG',(pageW-imageW)/2,(pageH-imageH)/2,imageW,imageH,undefined,'FAST');
-          canvas.width=1;canvas.height=1;
-          status?.remove();
+          const card=document.querySelector('.id-card');
+          if(!card)throw new Error('ID card template not found.');
+          const canvas=await html2canvas(card,{scale:3,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false,windowWidth:Math.max(document.documentElement.clientWidth,card.scrollWidth),windowHeight:Math.max(document.documentElement.clientHeight,card.scrollHeight),scrollX:0,scrollY:0});
+          const cardW=100;
+          const cardH=140;
+          pdf.addImage(canvas.toDataURL('image/png'),'PNG',0,0,cardW,cardH,undefined,'FAST');
+          document.getElementById('pdf-status')?.remove();
           pdf.save((document.body.dataset.memberId||'member')+'-digital-id-card.pdf');
-        }catch(error){console.error(error);if(status)status.textContent='PDF ତିଆରି ହୋଇପାରିଲା ନାହିଁ: '+(error.message||error);}
+        }catch(error){console.error(error);const status=document.getElementById('pdf-status');if(status)status.textContent='PDF ତିଆରି ହୋଇପାରିଲା ନାହିଁ। Internet connection ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।';}
       });
       <\/script>`;
-    const finalDoc=doc.replace('<body>','<body data-member-id="'+String(currentProfile.member_id).replace(/[&<>"']/g,'')+'">').replace('</body>',pdfScript+'</body>');
+    const finalDoc=doc.replace('<body>', '<body data-member-id="'+String(currentProfile.member_id).replace(/[&<>"']/g,'')+'">').replace('</body>',pdfEnhancement+'</body>');
     win.document.open();win.document.write(finalDoc);win.document.close();
   }catch(error){win.close();alert("ID Card PDF download failed: "+(error.message||error));console.error(error);}
 }
+
 async function printIdCard(){
   if(!currentProfile||String(currentProfile.approval_status||"").toLowerCase()!=="approved"||!currentProfile.member_id){
     alert("ID Card print will be available after Admin/Super Admin approval.");
@@ -1875,22 +1895,23 @@ async function printIdCard(){
   if(!win){alert("Allow pop-ups for this website, then try again.");return;}
   try{
     const branding=await getCollageBranding();
-    const doc=profileMasterCardDocument([{...currentProfile,village:getVillageName(currentProfile.village)}],branding,"Maa Basuli — Member ID Card",true);
-    const exactPrintCss=`<style id="approved-member-exact-size-print">
+    win.document.open();
+    const masterDoc=profileMasterCardDocument([{...currentProfile,village:getVillageName(currentProfile.village)}],branding,"Maa Basuli — Member ID Card",true);
+    const exactPrintCss=`<style id="profile-exact-master-print-size">
       @page{size:100mm 140mm;margin:0!important}
       @media print{
-        html,body{width:100mm!important;height:140mm!important;min-width:100mm!important;min-height:140mm!important;margin:0!important;padding:0!important;background:#fff!important;overflow:visible!important}
+        html,body{width:100mm!important;height:140mm!important;min-width:100mm!important;min-height:140mm!important;margin:0!important;padding:0!important;background:#fff!important;overflow:hidden!important}
         .toolbar,.collage-title{display:none!important}
         .print-id-page{width:100mm!important;height:140mm!important;min-height:140mm!important;max-height:140mm!important;margin:0!important;padding:0!important;overflow:hidden!important;display:flex!important;align-items:center!important;justify-content:center!important;break-after:page!important;page-break-after:always!important}
         .print-id-page:last-child{break-after:auto!important;page-break-after:auto!important}
-        .id-card{width:100mm!important;max-width:100mm!important;height:140mm!important;min-height:140mm!important;max-height:140mm!important;margin:0!important;transform:none!important;transform-origin:top left!important;box-shadow:none!important;break-inside:avoid!important;page-break-inside:avoid!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+        .id-card{width:100mm!important;max-width:100mm!important;height:140mm!important;min-height:140mm!important;max-height:140mm!important;margin:0!important;transform:none!important;box-shadow:none!important;break-inside:avoid!important;page-break-inside:avoid!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
       }
     </style>`;
-    win.document.open();
-    win.document.write(doc.replace('</head>',exactPrintCss+'</head>'));
+    win.document.write(masterDoc.replace('</head>',exactPrintCss+'</head>'));
     win.document.close();
   }catch(error){win.close();alert("ID Card print failed: "+(error.message||error));console.error(error);}
 }
+
 function viewPublicProfile(){
   if(!currentProfile||!currentProfile.member_id){
     alert("Public profile will be available after Super Admin approval.");
@@ -2599,7 +2620,7 @@ main{width:100%;}
 .print-id-page:last-child{page-break-after:auto;break-after:auto}
 .id-card{width:720px!important;max-width:100%!important;min-height:1120px!important;height:auto!important;margin:0 auto!important;border:7px solid #c99b27!important;border-radius:30px!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;position:relative!important;background:#fffaf0!important;box-shadow:0 8px 24px rgba(50,20,10,.18)!important;transform:none!important;text-align:left!important}
 .id-header{height:170px!important;min-height:170px!important;flex:0 0 170px!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;padding:14px 18px!important;position:relative!important;overflow:hidden!important;background:linear-gradient(110deg,#710819,#9b0719 58%,#720918)!important;color:#fff4d2!important;border-bottom:5px solid #d9b64e!important}
-.id-header .logo{width:116px!important;height:116px!important;min-width:116px!important;max-width:116px!important;flex:0 0 116px!important;object-fit:contain!important;border-radius:50%!important;background:#fff!important;padding:4px!important;border:5px solid #e7c45e!important;z-index:2}
+.id-header .logo{position:relative!important;left:auto!important;top:auto!important;transform:none!important;display:block!important;width:116px!important;height:116px!important;min-width:116px!important;max-width:116px!important;flex:0 0 116px!important;object-fit:contain!important;object-position:center!important;border-radius:50%!important;background:#fff!important;padding:4px!important;border:5px solid #e7c45e!important;z-index:3!important;margin:0!important}
 .committee-title{position:absolute!important;left:50%!important;right:auto!important;top:50%!important;transform:translate(-50%,-50%)!important;width:calc(100% - 260px)!important;max-width:calc(100% - 260px)!important;margin:0!important;text-align:center!important;min-width:0!important;overflow:visible!important;z-index:1!important}
 .committee-title .odia{font-family:"Noto Sans Odia","Nirmala UI",Arial,sans-serif!important;font-size:25px!important;font-weight:900!important;line-height:1.2!important;white-space:normal!important;color:#ffdf48!important}
 .committee-title .english{font-size:22px!important;font-weight:900!important;line-height:1.15!important;margin-top:6px!important;white-space:normal!important;color:#fff!important}
@@ -2989,7 +3010,534 @@ body{display:block!important;overflow-x:hidden!important;}
 .id-card.theme-member .member-name{color:#174b75!important}.id-card.theme-member .info-icon{background:#174b75!important}
 .id-card .id-header,.id-card .designation,.id-card .card-title,.id-card .id-footer,.id-card .info-icon{print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important}
 </style>
+<style id="committee-header-text-fit-fix">
+/* Targeted fix only: prevent committee name clipping in desktop preview, JPG/PDF capture and print. */
+@media screen and (min-width:601px){
+  .id-card .id-header .committee-title{
+    left:70px!important; right:62px!important; width:auto!important; max-width:none!important;
+    min-width:0!important; padding:0!important; transform:translateY(-50%)!important;
+    display:flex!important; flex-direction:column!important; align-items:center!important;
+    justify-content:center!important; text-align:center!important; overflow:visible!important;
+  }
+  .id-card .id-header .committee-title .odia,
+  .id-card .id-header .committee-title .english,
+  .id-card .id-header .committee-title .location{
+    display:block!important; width:100%!important; max-width:100%!important;
+    white-space:normal!important; overflow:visible!important; text-overflow:unset!important;
+    overflow-wrap:normal!important; word-break:normal!important; text-align:center!important;
+  }
+  .id-card .id-header .committee-title .odia{font-size:15px!important;line-height:1.2!important;margin:0!important;}
+  .id-card .id-header .committee-title .english{font-size:14px!important;line-height:1.15!important;margin:3px 0 0!important;}
+  .id-card .id-header .committee-title .location{font-size:10px!important;line-height:1.15!important;margin:3px 0 0!important;}
+}
+@media print{
+  .id-card .id-header .committee-title{
+    left:16mm!important;right:13mm!important;width:auto!important;max-width:none!important;
+    padding:0!important;transform:translateY(-50%)!important;overflow:visible!important;
+  }
+  .id-card .id-header .committee-title .odia,
+  .id-card .id-header .committee-title .english,
+  .id-card .id-header .committee-title .location{
+    width:100%!important;max-width:100%!important;white-space:normal!important;
+    overflow:visible!important;text-overflow:unset!important;overflow-wrap:normal!important;
+    word-break:normal!important;text-align:center!important;
+  }
+  .id-card .id-header .committee-title .odia{font-size:3.1mm!important;line-height:1.15!important;}
+  .id-card .id-header .committee-title .english{font-size:2.6mm!important;line-height:1.12!important;margin-top:1mm!important;}
+  .id-card .id-header .committee-title .location{font-size:1.9mm!important;line-height:1.1!important;margin-top:.7mm!important;}
+}
+</style>
 </head><body><h2 class="collage-title">${collageEscape(title)} — ${list.length} Members</h2><main>${cards}</main>${forPrint?`<script>window.addEventListener('load',()=>{const imgs=[...document.images];Promise.all(imgs.map(i=>i.complete?Promise.resolve():new Promise(r=>{i.onload=r;i.onerror=r}))).then(()=>setTimeout(()=>window.print(),1000));});<\/script>`:''}</body></html>`;
+}
+async function generateLatest20MemberCollage(){
+  document.getElementById("memberCollageOptions")?.remove();
+  try{
+    const list=getCollageMembers().slice(0,20);
+    if(!list.length) throw new Error("No approved active members with Member ID were found.");
+    const branding=await getCollageBranding();
+    const win=window.open("","_blank");
+    if(!win) throw new Error("Allow pop-ups for this website, then try again.");
+    win.document.open();
+    win.document.write(collageDocumentHTML(list,branding,"Maa Basuli — Latest 20 Member ID Collage",false));
+    win.document.close();
+    const script=win.document.createElement("script");
+    script.src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+    script.onload=async()=>{
+      try{
+        await Promise.all([...win.document.images].map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=resolve;img.onerror=resolve;})));
+        const target=win.document.body;
+        const cropHeight=Math.ceil(Math.max(target.scrollHeight,target.offsetHeight,win.document.documentElement.scrollHeight));
+        const canvas=await win.html2canvas(target,{scale:2,backgroundColor:"#f3f4f6",useCORS:true,allowTaint:false,logging:false,windowWidth:1240,windowHeight:cropHeight,height:cropHeight,scrollY:0});
+        const a=win.document.createElement("a");a.download="Maa-Basuli-Latest-20-Member-ID-Collage.png";a.href=canvas.toDataURL("image/png");a.click();
+      }catch(e){console.error(e);win.alert("PNG generate hela nahi. Print/Save as PDF option use karantu, kimba image hosting CORS issue thile screenshot nebaku padipare.");}
+    };
+    script.onerror=()=>win.alert("Collage PNG library load hela nahi. Internet connection check kari puni try karantu.");
+    win.document.head.appendChild(script);
+  }catch(e){alert("Collage failed: "+(e.message||e));}
+}
+
+async function printAllApprovedMemberIDCards(){
+  try{
+    const list=getCollageMembers();
+    if(!list.length) throw new Error("No approved members with Member ID were found.");
+    const branding=await getCollageBranding();
+    const win=window.open("","_blank");
+    if(!win) throw new Error("Allow pop-ups for this website, then try again.");
+    win.document.open();
+    const printDoc=collageDocumentHTML(list,branding,"Maa Basuli — All Approved Member ID Cards",true);
+    const exactPrintCss=`<style id="approved-member-exact-size-print">
+      @page{size:100mm 140mm;margin:0!important}
+      @media print{
+        html,body{width:100mm!important;height:140mm!important;min-width:100mm!important;min-height:140mm!important;margin:0!important;padding:0!important;background:#fff!important;overflow:visible!important}
+        .toolbar,.collage-title{display:none!important}
+        .print-id-page{width:100mm!important;height:140mm!important;min-height:140mm!important;max-height:140mm!important;margin:0!important;padding:0!important;overflow:hidden!important;display:flex!important;align-items:center!important;justify-content:center!important;break-after:page!important;page-break-after:always!important}
+        .print-id-page:last-child{break-after:auto!important;page-break-after:auto!important}
+        .id-card{width:100mm!important;max-width:100mm!important;height:140mm!important;min-height:140mm!important;max-height:140mm!important;margin:0!important;transform:none!important;transform-origin:top left!important;box-shadow:none!important;break-inside:avoid!important;page-break-inside:avoid!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+      }
+    </style>`;
+    win.document.write(printDoc.replace('</head>',exactPrintCss+'</head>'));
+    win.document.close();
+  }catch(e){alert("Print failed: "+(e.message||e));}
+}
+
+async function generateAllMembersCollagePDF(){
+  document.getElementById("memberCollageOptions")?.remove();
+  try{
+    const list=getCollageMembers();
+    if(!list.length) throw new Error("No approved members with Member ID were found.");
+    const branding=await getCollageBranding();
+    const win=window.open("","_blank");
+    if(!win) throw new Error("Allow pop-ups for this website, then try again.");
+    const doc=collageDocumentHTML(list,branding,"Maa Basuli — All Approved Member ID Cards",false);
+    const pdfScript=`
+      <div id="pdf-status" style="position:fixed;top:8px;left:0;right:0;z-index:999999;text-align:center;background:#fff;padding:10px;font: bold 14px Arial;border-bottom:1px solid #ddd">Preparing PDF…</div>
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script>
+      <script>
+      window.addEventListener('load',async()=>{
+        const status=document.getElementById('pdf-status');
+        const pause=()=>new Promise(resolve=>setTimeout(resolve,40));
+        try{
+          if(document.fonts?.ready) await document.fonts.ready;
+          const imgs=[...document.images];
+          for(const im of imgs){
+            if(im.complete) continue;
+            await new Promise(resolve=>{im.addEventListener('load',resolve,{once:true});im.addEventListener('error',resolve,{once:true});setTimeout(resolve,12000);});
+          }
+          if(!window.jspdf?.jsPDF) throw new Error('PDF library load hela nahi. Internet connection check karantu.');
+          if(!window.html2canvas) throw new Error('Card image library load hela nahi. Internet connection check karantu.');
+          const cards=[...document.querySelectorAll('.id-card')];
+          if(!cards.length) throw new Error('ID Card template milila nahi.');
+          const {jsPDF}=window.jspdf;
+          const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:[100,140],compress:true});
+          for(let i=0;i<cards.length;i++){
+            status.textContent='Preparing ID Card '+(i+1)+' of '+cards.length+'…';
+            await pause();
+            const card=cards[i];
+            const canvas=await window.html2canvas(card,{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false,scrollX:0,scrollY:0,windowWidth:Math.max(document.documentElement.clientWidth,card.scrollWidth),windowHeight:Math.max(document.documentElement.clientHeight,card.scrollHeight)});
+            const pageW=100,pageH=140;
+            const imageData=canvas.toDataURL('image/png');
+            if(i) pdf.addPage([pageW,pageH],'portrait');
+            const ratio=Math.min(pageW/canvas.width,pageH/canvas.height);
+            const imageW=canvas.width*ratio,imageH=canvas.height*ratio;
+            pdf.addImage(imageData,'PNG',(pageW-imageW)/2,(pageH-imageH)/2,imageW,imageH,undefined,'FAST');
+            canvas.width=1;canvas.height=1;
+            await pause();
+          }
+          status.textContent='Saving PDF…';
+          await pause();
+          pdf.save('Maa-Basuli-All-Approved-Member-ID-Cards.pdf');
+          status.textContent='PDF download started. You can close this tab.';
+        }catch(error){console.error('Bulk member PDF error:',error);if(status)status.textContent='PDF failed: '+(error.message||error);}
+      });
+      <\/script>`;
+    win.document.open();
+    win.document.write(doc.replace('</body>',pdfScript+'</body>'));
+    win.document.close();
+  }catch(e){alert("PDF download failed: "+(e.message||e));}
+}
+
+/* =====================================================
+   PUBLIC REPRESENTATIVES MANAGEMENT
+   Uses existing public.public_representatives table.
+===================================================== */
+let publicRepresentativeRows = [];
+function prEscape(value){
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+function setPrMessage(message, isError=false){
+  const el=document.getElementById("prMessage");
+  if(el){ el.textContent=message; el.style.color=isError?"#b91c1c":"#166534"; }
+}
+function resetPublicRepresentativeForm(){
+  ["prFullName","prRole","prConstituencyType","prConstituencyName","prMobile","prAge","prPhotoUrl","prAddress","prTermStartYear","prTermEndYear","prEditId"].forEach(id=>{const el=document.getElementById(id);if(el)el.value="";});
+  const status=document.getElementById("prStatus");if(status)status.value="Current";
+  const file=document.getElementById("prPhotoFile");if(file)file.value="";
+  const preview=document.getElementById("prPhotoPreview");if(preview){preview.removeAttribute("src");preview.style.display="none";}
+  const button=document.getElementById("prSaveButton");if(button)button.textContent="Save Representative";
+  setPrMessage("");
+}
+function previewPublicRepresentativePhoto(){
+  const file=document.getElementById("prPhotoFile")?.files?.[0];
+  const preview=document.getElementById("prPhotoPreview");
+  if(!preview)return;
+  if(!file){preview.removeAttribute("src");preview.style.display="none";return;}
+  if(!file.type.startsWith("image/")||file.size>5*1024*1024){
+    setPrMessage(!file.type.startsWith("image/")?"Please choose a valid image file.":"Photo must be 5 MB or smaller.",true);
+    const input=document.getElementById("prPhotoFile");if(input)input.value="";
+    preview.removeAttribute("src");preview.style.display="none";return;
+  }
+  preview.src=URL.createObjectURL(file);preview.style.display="block";setPrMessage("Photo selected. Save Representative karantu.");
+}
+document.getElementById("prPhotoFile")?.addEventListener("change",previewPublicRepresentativePhoto);
+async function uploadPublicRepresentativePhoto(file){
+  if(!file)return document.getElementById("prPhotoUrl")?.value.trim()||null;
+  if(!file.type.startsWith("image/")||file.size>5*1024*1024)throw new Error("Photo must be an image file of 5 MB or less.");
+  const {data:{user},error:userError}=await supabaseClient.auth.getUser();
+  if(userError||!user)throw new Error("Please login again before uploading the photo.");
+  const extension=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"})[file.type];
+  if(!extension)throw new Error("Only JPG, PNG, WEBP or GIF photos are supported.");
+  const path=`${user.id}/public-representatives/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${extension}`;
+  const {error:uploadError}=await supabaseClient.storage.from("member-photos").upload(path,file,{upsert:false,contentType:file.type});
+  if(uploadError)throw new Error("Photo upload failed: "+uploadError.message);
+  const {data}=supabaseClient.storage.from("member-photos").getPublicUrl(path);
+  if(!data?.publicUrl)throw new Error("Photo uploaded, but public URL could not be created.");
+  return data.publicUrl;
+}
+function suggestPrConstituencyType(){
+  const role=document.getElementById("prRole")?.value;
+  const map={"Sarpanch":"Gram Panchayat","Naib Sarpanch":"Gram Panchayat","Ward Member":"Ward","Panchayat Samiti Member":"Panchayat Samiti","Zilla Parishad Member":"Zilla Parishad","MLA":"Assembly","MP":"Parliamentary"};
+  const field=document.getElementById("prConstituencyType");
+  if(field && map[role]) field.value=map[role];
+}
+document.getElementById("prRole")?.addEventListener("change",suggestPrConstituencyType);
+function populatePrYearOptions(){
+  const start=document.getElementById("prTermStartYear"),end=document.getElementById("prTermEndYear");
+  if(!start||!end||start.options.length>1||end.options.length>1)return;
+  const currentYear=new Date().getFullYear();
+  for(let year=currentYear-10;year<=currentYear+15;year++){
+    for(const select of [start,end]){const option=document.createElement("option");option.value=String(year);option.textContent=String(year);select.appendChild(option);}
+  }
+}
+populatePrYearOptions();
+function populatePrAgeOptions(){
+  const ageSelect=document.getElementById("prAge");
+  if(!ageSelect)return;
+  // Keep a single placeholder and reliably build all age choices (18–100).
+  const selectedValue=ageSelect.value;
+  while(ageSelect.options.length>1)ageSelect.remove(1);
+  for(let age=18;age<=100;age++){
+    const option=document.createElement("option");
+    option.value=String(age);
+    option.textContent=age+" Years";
+    ageSelect.appendChild(option);
+  }
+  if(selectedValue)ageSelect.value=selectedValue;
+  ageSelect.style.height="44px";
+  ageSelect.style.minHeight="44px";
+  ageSelect.style.boxSizing="border-box";
+  ageSelect.style.display="block";
+}
+populatePrAgeOptions();
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",populatePrAgeOptions,{once:true});
+async function loadPublicRepresentatives(){
+  const body=document.getElementById("prTableBody");
+  if(body)body.innerHTML='<tr><td colspan="8" style="padding:14px;text-align:center;">Loading representatives...</td></tr>';
+  const {data,error}=await supabaseClient.from("public_representatives").select("id,representative_id,full_name,photo_url,role,constituency_type,constituency_name,mobile,age,address,term_start,term_end,representative_status,qr_token,created_at").order("created_at",{ascending:false});
+  if(error){console.error("Public representatives load error:",error);if(body)body.innerHTML='<tr><td colspan="8" style="padding:14px;color:#b91c1c;">'+prEscape(error.message)+'</td></tr>';setPrMessage("Records load hela nahi. Table permission/RLS check karantu.",true);return;}
+  publicRepresentativeRows=data||[];
+  if(!publicRepresentativeRows.length){if(body)body.innerHTML='<tr><td colspan="8" style="padding:14px;text-align:center;">No public representatives added yet.</td></tr>';setPrMessage("No records found.");return;}
+  if(body)body.innerHTML=publicRepresentativeRows.map(r=>`<tr>
+    <td>${r.photo_url?`<img src="${prEscape(r.photo_url)}" alt="Photo" style="width:46px;height:46px;object-fit:cover;border-radius:50%;">`:"—"}</td>
+    <td>${prEscape(r.representative_id||"—")}</td><td>${prEscape(r.full_name)}</td><td>${prEscape(r.role)}</td>
+    <td>${prEscape(r.constituency_name)} (${prEscape(r.constituency_type)})</td><td>${prEscape(r.mobile||"—")}</td>
+    <td>${prEscape(r.representative_status)}</td><td style="white-space:nowrap;">
+      <button class="secondary" type="button" onclick="editPublicRepresentative('${r.id}')">Edit</button>
+      <button class="blue" type="button" onclick="printPublicRepresentativeCard('${r.id}')">VIP ID Card</button>
+      <button class="danger" type="button" onclick="deletePublicRepresentative('${r.id}')">Delete</button>
+    </td></tr>`).join("");
+  setPrMessage(`${publicRepresentativeRows.length} representative record(s) loaded.`);
+}
+function editPublicRepresentative(id){
+  populatePrAgeOptions();
+  const r=publicRepresentativeRows.find(x=>String(x.id)===String(id));if(!r)return;
+  const values={prFullName:r.full_name,prRole:r.role,prConstituencyType:r.constituency_type,prConstituencyName:r.constituency_name,prMobile:r.mobile||"",prAge:r.age==null?"":String(r.age),prPhotoUrl:r.photo_url||"",prAddress:r.address||"",prTermStartYear:r.term_start?String(r.term_start).slice(0,4):"",prTermEndYear:r.term_end?String(r.term_end).slice(0,4):"",prStatus:r.representative_status,prEditId:r.id};
+  Object.entries(values).forEach(([key,value])=>{const el=document.getElementById(key);if(el)el.value=value;});
+  const photoPreview=document.getElementById("prPhotoPreview");const photoFile=document.getElementById("prPhotoFile");
+  if(photoFile)photoFile.value="";
+  if(photoPreview){if(r.photo_url){photoPreview.src=r.photo_url;photoPreview.style.display="block";}else{photoPreview.removeAttribute("src");photoPreview.style.display="none";}}
+  const button=document.getElementById("prSaveButton");if(button)button.textContent="Update Representative";
+  setPrMessage("Editing "+r.representative_id+" — form update kari Save karantu.");
+  document.getElementById("prFullName")?.scrollIntoView({behavior:"smooth",block:"center"});
+}
+async function savePublicRepresentative(){
+  const id=document.getElementById("prEditId")?.value||"";
+  const role=document.getElementById("prRole")?.value||"";
+  const constituency_type=document.getElementById("prConstituencyType")?.value||"";
+  const constituency_name=document.getElementById("prConstituencyName")?.value.trim()||"";
+  const full_name=document.getElementById("prFullName")?.value.trim()||"";
+  const ageValue=document.getElementById("prAge")?.value||"";
+  if(!full_name||!role||!constituency_type||!constituency_name||!ageValue){setPrMessage("Name, Post, Area Type, Area Name ebam Age mandatory.",true);return;}
+  const startYear=document.getElementById("prTermStartYear")?.value||"";
+  const endYear=document.getElementById("prTermEndYear")?.value||"";
+  if((startYear&&!endYear)||(!startYear&&endYear)){setPrMessage("Start Year ebam End Year duiti select karantu.",true);return;}
+  if(startYear&&endYear&&Number(endYear)<Number(startYear)){setPrMessage("End Year, Start Year tharu chhota heipariba nahi.",true);return;}
+  const button=document.getElementById("prSaveButton");if(button){button.disabled=true;button.textContent="Uploading / Saving...";}
+  let previousCurrent=[];
+  try{
+    const selectedPhoto=document.getElementById("prPhotoFile")?.files?.[0]||null;
+    const existingPhoto=document.getElementById("prPhotoUrl")?.value||null;
+    const uploadedPhoto=await uploadPublicRepresentativePhoto(selectedPhoto);
+    const photo_url=uploadedPhoto||existingPhoto;
+    const payload={full_name,role,constituency_type,constituency_name,mobile:document.getElementById("prMobile")?.value.trim()||null,age:Number(ageValue),photo_url,address:document.getElementById("prAddress")?.value.trim()||null,term_start:startYear?`${startYear}-01-01`:null,term_end:endYear?`${endYear}-12-31`:null,representative_status:document.getElementById("prStatus")?.value||"Current"};
+    if(payload.representative_status==="Current"){
+      let q=supabaseClient.from("public_representatives").select("id").eq("role",role).eq("constituency_type",constituency_type).ilike("constituency_name",constituency_name).eq("representative_status","Current");
+      if(id)q=q.neq("id",id);
+      const found=await q;
+      if(found.error)throw found.error;
+      previousCurrent=(found.data||[]).map(x=>x.id);
+      if(previousCurrent.length){
+        const moved=await supabaseClient.from("public_representatives").update({representative_status:"Former"}).in("id",previousCurrent);
+        if(moved.error)throw moved.error;
+      }
+    }
+    let result;
+    if(id)result=await supabaseClient.from("public_representatives").update(payload).eq("id",id);
+    else{
+      const {data:{user}}=await supabaseClient.auth.getUser();
+      result=await supabaseClient.from("public_representatives").insert({...payload,created_by:user?.id||null});
+    }
+    if(result.error)throw result.error;
+    setPrMessage(id?"Representative updated successfully.":"Representative added successfully.");
+    resetPublicRepresentativeForm();
+    await loadPublicRepresentatives();
+  }catch(error){
+    if(previousCurrent.length){await supabaseClient.from("public_representatives").update({representative_status:"Current"}).in("id",previousCurrent);}
+    console.error("Save public representative error:",error);
+    setPrMessage("Save failed: "+(error.message||error),true);
+  }finally{if(button){button.disabled=false;button.textContent=document.getElementById("prEditId")?.value?"Update Representative":"Save Representative";}}
+}
+async function deletePublicRepresentative(id){
+  const r=publicRepresentativeRows.find(x=>String(x.id)===String(id));
+  if(!r||!confirm("Delete "+(r.representative_id||r.full_name)+" record permanently?"))return;
+  const {error}=await supabaseClient.from("public_representatives").delete().eq("id",id);
+  if(error){setPrMessage("Delete failed: "+error.message,true);return;}
+  setPrMessage("Representative record deleted.");await loadPublicRepresentatives();
+}
+function makeVipMemberRecord(r){
+  const startYear=r.term_start?String(r.term_start).slice(0,4):"—";
+  const endYear=r.term_end?String(r.term_end).slice(0,4):"—";
+  const period=(startYear!=="—"&&endYear!=="—")?`${startYear}-${endYear}`:(startYear!=="—"?startYear:(endYear!=="—"?endYear:"—"));
+  return {member_id:r.representative_id||("VIP-"+r.id),full_name:r.full_name||"—",designation:r.role||"Public Representative",member_status:String(r.representative_status||"Inactive").toLowerCase()==="current"?"active":"inactive",profile_photo_url:r.photo_url||"",mobile:r.mobile||"—",village:r.constituency_name||"—",address:r.address||"—",date_of_birth:period,blood_group:"",member_since:(r.age!=null?String(r.age)+" Years":"—"),email:"—"};
+}
+function applyVipCardMarkup(doc, records){
+  let out=doc.replace('class="id-card ', 'class="id-card vip-card ')
+    .replace('<div class="card-title">DIGITAL ID CARD</div>','<div class="card-title vip-card-title">✦ VIP ID CARD ✦</div>')
+    .replace('<span class="info-label">Date of Birth</span>','<span class="info-label">Sarpanch Period</span>')
+    .replace('<span class="info-label">Member Since</span>','<span class="info-label">Age</span>')
+    .replace(/<div class="info-row"><span class="info-icon">♥<\/span><span class="info-label">Blood Group<\/span>[\s\S]*?<\/div>/g,'')
+    .replace(/Official Digital Member Identity Card • Maa Basuli Uda Jatra Committee/g,'Committee-issued Public Representative VIP Identity Card • Not a Government ID');
+  const areas=records.map(r=>`<div class="vip-area-name"><span class="vip-area-label">${prEscape(r.constituency_type||"Area")}</span><span class="vip-area-value">${prEscape(r.constituency_name||"—")}</span></div>`);
+  let i=0;
+  out=out.replace(/<div class="member-id-line">/g,()=>`${areas[i++]||''}<div class="member-id-line">`);
+  const vipCss=`.id-card.vip-card{background:linear-gradient(145deg,#fffdf4 0%,#f1e8d4 52%,#fffaf0 100%)!important;border:7px solid #c5a04a!important;box-shadow:0 10px 28px rgba(35,15,55,.28)!important}.id-card.vip-card .id-header,.id-card.vip-card .id-footer{background:linear-gradient(110deg,#21103f 0%,#48236f 52%,#21103f 100%)!important;color:#fff8e8!important;border-color:#e5c66f!important}.id-card.vip-card .card-title.vip-card-title{background:linear-gradient(110deg,#3a185c,#d9b65b,#3a185c)!important;color:#fff9e9!important;border:3px solid #fff0c2!important;border-radius:0 0 24px 24px!important;letter-spacing:2px!important;font-weight:1000!important}.id-card.vip-card .designation{background:linear-gradient(110deg,#281044,#563078,#281044)!important;color:#fff!important;border:3px solid #e8c66e!important;border-radius:18px!important}.id-card.vip-card .vip-area-name{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;width:100%!important;min-height:58px!important;gap:3px!important;margin:0 0 9px!important;padding:8px 12px!important;border:3px solid #c9a64b!important;border-radius:22px!important;background:linear-gradient(135deg,#064b3b,#087653,#064b3b)!important;color:#fff!important;text-align:center!important}.id-card.vip-card .vip-area-label{color:#f1d78d!important;font-size:12px!important;font-weight:900!important;letter-spacing:1px!important;text-transform:uppercase!important}.id-card.vip-card .vip-area-value{color:#fffdf4!important;font-size:18px!important;font-weight:1000!important}.id-card.vip-card .member-name{color:#32164f!important}.id-card.vip-card .member-id-line{border:2px solid #c5a04a!important;background:linear-gradient(90deg,#fff9df,#f0d995)!important}.id-card.vip-card .member-id-badge{background:linear-gradient(110deg,#fff1bd,#d7ad51)!important;color:#32164f!important;border:2px solid #9b6d25!important}.id-card.vip-card .info-icon{background:#38205b!important;color:#fff4d5!important;border:1px solid #d8b45f!important}.id-card.vip-card .card-lower-grid{border-color:#c69b4d!important}.id-card.vip-card .status{background:linear-gradient(110deg,#176b45,#0b8a59)!important;border:2px solid #f1d58a!important;color:white!important}`;
+  return out.replace('</head>',`<style id="vip-card-pdf-theme">${vipCss}</style></head>`);
+}
+async function downloadAllPublicRepresentativeCardsPDF(){
+  try{
+    if(!publicRepresentativeRows.length) await loadPublicRepresentatives();
+    const rows=publicRepresentativeRows||[];
+    if(!rows.length) throw new Error("No public representative records found.");
+    const branding=await getCollageBranding();
+    const members=rows.map(makeVipMemberRecord);
+    let doc=collageDocumentHTML(members,branding,"Maa Basuli — All Public Representative VIP ID Cards",false);
+    doc=applyVipCardMarkup(doc,rows);
+    const win=window.open("","_blank");
+    if(!win) throw new Error("Allow pop-ups for this website, then try again.");
+    const pdfScript=`
+      <div id="pdf-status" style="position:fixed;top:8px;left:0;right:0;z-index:999999;text-align:center;background:#fff;padding:10px;font:bold 14px Arial;border-bottom:1px solid #ddd">Preparing Public Representative PDF…</div>
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script>
+      <script>
+      window.addEventListener('load',async()=>{
+        const status=document.getElementById('pdf-status');
+        const pause=()=>new Promise(resolve=>setTimeout(resolve,40));
+        try{
+          if(document.fonts?.ready) await document.fonts.ready;
+          for(const im of [...document.images]){
+            if(im.complete) continue;
+            await new Promise(resolve=>{im.addEventListener('load',resolve,{once:true});im.addEventListener('error',resolve,{once:true});setTimeout(resolve,12000);});
+          }
+          if(!window.jspdf?.jsPDF) throw new Error('PDF library load hela nahi. Internet connection check karantu.');
+          if(!window.html2canvas) throw new Error('Card image library load hela nahi. Internet connection check karantu.');
+          const cards=[...document.querySelectorAll('.id-card')];
+          if(!cards.length) throw new Error('VIP ID Card template milila nahi.');
+          const {jsPDF}=window.jspdf;
+          const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+          for(let i=0;i<cards.length;i++){
+            status.textContent='Preparing Public Representative ID Card '+(i+1)+' of '+cards.length+'…';
+            await pause();
+            const card=cards[i];
+            const canvas=await window.html2canvas(card,{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false,scrollX:0,scrollY:0,windowWidth:Math.max(document.documentElement.clientWidth,card.scrollWidth),windowHeight:Math.max(document.documentElement.clientHeight,card.scrollHeight)});
+            const cardW=85,cardH=canvas.height/canvas.width*cardW;
+            if(i)pdf.addPage('a4','portrait');
+            const imageData=canvas.toDataURL('image/jpeg',0.98);
+            pdf.addImage(imageData,'JPEG',(210-cardW)/2,(297-cardH)/2,cardW,cardH,undefined,'FAST');
+            canvas.width=1;canvas.height=1;
+            await pause();
+          }
+          status.textContent='Saving PDF…';await pause();
+          pdf.save('Maa-Basuli-All-Public-Representative-ID-Cards.pdf');
+          status.textContent='PDF download started. You can close this tab.';
+        }catch(e){console.error('Public Representative PDF error:',e);if(status)status.textContent='PDF failed: '+(e.message||e);}
+      });
+      <\/script>`;
+    win.document.open();win.document.write(doc.replace('</body>',pdfScript+'</body>'));win.document.close();
+  }catch(e){alert("Public Representative PDF failed: "+(e.message||e));}
+}
+
+async function printPublicRepresentativeCard(id){
+  const r=publicRepresentativeRows.find(x=>String(x.id)===String(id));
+  if(!r)return;
+  const win=window.open("","_blank");
+  if(!win){setPrMessage("Allow pop-ups to open the VIP ID Card.",true);return;}
+  try{
+    const branding=await getCollageBranding();
+    const vipMember=makeVipMemberRecord(r);
+    let doc=collageDocumentHTML([vipMember],branding,"Maa Basuli — VIP ID Card",false);
+    doc=applyVipCardMarkup(doc,[r]);
+    const vipCss=`
+      /* VIP CARD — distinct Royal Purple / Antique Gold / Ivory theme */
+      .id-card.vip-card{background:linear-gradient(145deg,#fffdf4 0%,#f1e8d4 52%,#fffaf0 100%)!important;border:7px solid #c5a04a!important;box-shadow:0 10px 28px rgba(35,15,55,.28)!important}
+      .id-card.vip-card .id-header,.id-card.vip-card .id-footer{background:linear-gradient(110deg,#21103f 0%,#48236f 52%,#21103f 100%)!important;color:#fff8e8!important;border-color:#e5c66f!important}
+      .id-card.vip-card .card-title.vip-card-title{background:linear-gradient(110deg,#3a185c,#d9b65b,#3a185c)!important;color:#fff9e9!important;border:3px solid #fff0c2!important;border-radius:0 0 24px 24px!important;letter-spacing:2px!important;font-weight:1000!important;text-shadow:0 2px 3px rgba(0,0,0,.45)!important;box-shadow:0 4px 0 #21103f!important}
+      .id-card.vip-card .designation{background:linear-gradient(110deg,#281044,#563078,#281044)!important;color:#fff!important;border:3px solid #e8c66e!important;border-radius:18px!important;font-size:clamp(14px,3.8vw,19px)!important;font-weight:1000!important;letter-spacing:.3px!important;padding:9px 13px!important;box-shadow:0 3px 0 rgba(35,15,55,.25)!important;text-shadow:0 1px 1px rgba(0,0,0,.3)!important}
+      .id-card.vip-card .vip-area-name{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-height:58px!important;gap:3px!important;margin:0 0 9px!important;padding:8px 12px!important;border:3px solid #c9a64b!important;border-radius:22px!important;background:linear-gradient(135deg,#064b3b 0%,#087653 52%,#064b3b 100%)!important;color:#fff!important;text-align:center!important;overflow-wrap:anywhere!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 3px 0 rgba(63,43,12,.22)!important}.id-card.vip-card .vip-area-label{display:block!important;color:#f1d78d!important;font-size:clamp(10px,2.8vw,13px)!important;line-height:1.1!important;font-weight:900!important;letter-spacing:1.1px!important;text-transform:uppercase!important}.id-card.vip-card .vip-area-value{display:block!important;color:#fffdf4!important;font-size:clamp(15px,4vw,19px)!important;line-height:1.15!important;font-weight:1000!important;text-shadow:0 1px 2px rgba(0,0,0,.25)!important}
+      .id-card.vip-card .member-name{color:#32164f!important;font-weight:900!important}
+      .id-card.vip-card .member-id-line{border:2px solid #c5a04a!important;background:linear-gradient(90deg,#fff9df,#f0d995)!important}
+      .id-card.vip-card .member-id-badge{background:linear-gradient(110deg,#fff1bd,#d7ad51)!important;color:#32164f!important;border:2px solid #9b6d25!important}
+      .id-card.vip-card .info-icon{background:#38205b!important;color:#fff4d5!important;border:1px solid #d8b45f!important}
+      .id-card.vip-card .info-label,.id-card.vip-card .info-value{color:#2c2035!important;font-weight:800!important}
+      .id-card.vip-card .card-lower-grid{border-color:#c69b4d!important}
+      .id-card.vip-card .status{background:linear-gradient(110deg,#176b45,#0b8a59)!important;border:2px solid #f1d58a!important;color:white!important}
+      #publicRepresentatives #prAge{height:44px!important;min-height:44px!important;max-height:44px!important;box-sizing:border-box!important;padding:10px 12px!important;display:block!important;align-self:start!important;line-height:normal!important;}
+      .id-card.vip-card,.id-card.vip-card *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+      @media print{@page{size:A4 portrait;margin:8mm}.toolbar{display:none!important}.print-id-page{height:auto!important;min-height:0!important;max-height:none!important;padding:0!important}.id-card.vip-card{margin:0 auto!important;box-shadow:none!important}}
+    `;
+    doc=doc.replace('</head>','<style id="vip-card-final-theme">'+vipCss+'</style></head>');
+    const toolbar='<div class="toolbar" style="position:sticky;top:0;z-index:99999;background:#fff;padding:12px;text-align:center"><button id="vip-pdf-download" style="padding:11px 18px;background:#54142d;color:white;border:2px solid #d8b45f;border-radius:8px;font-weight:900">Download VIP ID Card PDF</button></div>';
+    const pdfScripts=`<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script><script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script><script>document.getElementById('vip-pdf-download').addEventListener('click',async()=>{const b=document.getElementById('vip-pdf-download');try{b.disabled=true;b.textContent='Preparing PDF...';await Promise.all([...document.images].map(im=>im.complete?Promise.resolve():new Promise(r=>{im.onload=r;im.onerror=r;})));if(document.fonts?.ready)await document.fonts.ready;if(!window.jspdf?.jsPDF||!window.html2canvas)throw new Error('PDF libraries did not load.');const card=document.querySelector('.id-card');const c=await html2canvas(card,{scale:3,useCORS:true,allowTaint:false,backgroundColor:'#fff',logging:false,windowWidth:document.documentElement.clientWidth,windowHeight:document.documentElement.clientHeight});const {jsPDF}=window.jspdf;const w=85,h=c.height/c.width*w;const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});pdf.addImage(c.toDataURL('image/png'),'PNG',(210-w)/2,(297-h)/2,w,h,undefined,'FAST');pdf.save('Maa-Basuli-VIP-ID-Card.pdf');}catch(e){alert('VIP PDF failed: '+(e.message||e));}finally{b.disabled=false;b.textContent='Download VIP ID Card PDF';}});<\/script>`;
+    win.document.open();win.document.write(doc.replace('<body>','<body>'+toolbar+pdfScripts));win.document.close();
+  }catch(error){win.close();console.error('VIP ID Card error:',error);setPrMessage('VIP ID Card open hela nahi: '+(error.message||error),true);}
+}
+
+/* SPONSORSHIP APPLICATIONS MANAGER */
+function spAppEscape(value){
+  return String(value ?? "").replace(/[&<>\"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+function spAppMoney(value){
+  if(value===null || value===undefined || value==="") return "—";
+  return "₹" + Number(value).toLocaleString("en-IN");
+}
+function setSpApplicationsStatus(message, isError=false){
+  const el=document.getElementById("spApplicationsStatus");
+  if(el){el.textContent=message;el.style.color=isError?"#b91c1c":"#166534";}
+}
+async function loadSponsorshipApplications(){
+  const body=document.getElementById("spApplicationsBody");
+  const filter=document.getElementById("spApplicationFilter")?.value || "all";
+  if(body) body.innerHTML='<tr><td colspan="8" style="padding:16px;text-align:center;">Loading applications...</td></tr>';
+  setSpApplicationsStatus("Loading applications...");
+  let query=supabaseClient.from("sponsorship_applications").select("id,edition,applicant_name,business_name,mobile,email,business_address,sponsorship_type,bid_amount,package_name,terms_accepted,status,admin_remarks,created_at,updated_at,payment_status").order("created_at",{ascending:false});
+  if(filter!=="all") query=query.eq("status",filter);
+  const {data,error}=await query;
+  if(error){
+    console.error("Sponsorship applications load error:",error);
+    if(body) body.innerHTML='<tr><td colspan="8" style="padding:16px;color:#b91c1c;">Could not load applications: '+spAppEscape(error.message)+'</td></tr>';
+    setSpApplicationsStatus("Applications load hela nahi. Super Admin SELECT policy / table permission check karantu.",true);
+    return;
+  }
+  const rows=data||[];
+  const allCount=rows.length;
+  const pending=rows.filter(x=>String(x.status).toLowerCase()==="pending").length;
+  const approved=rows.filter(x=>String(x.status).toLowerCase()==="approved").length;
+  const rejected=rows.filter(x=>String(x.status).toLowerCase()==="rejected").length;
+  const summary=document.getElementById("spApplicationSummary");
+  if(summary) summary.textContent=`Showing ${allCount} application(s)${filter==="all"?` · Pending ${pending} · Approved ${approved} · Rejected ${rejected}`:""}`;
+  if(!rows.length){if(body)body.innerHTML='<tr><td colspan="8" style="padding:16px;text-align:center;">No applications found.</td></tr>';setSpApplicationsStatus("No application records found.");return;}
+  if(body) body.innerHTML=rows.map(a=>{
+    const id=spAppEscape(a.id);
+    const date=a.created_at?new Date(a.created_at).toLocaleString("en-IN"):"—";
+    const category=spAppEscape(a.package_name||a.sponsorship_type||"—");
+    const amount=a.bid_amount!==null&&a.bid_amount!==undefined?spAppMoney(a.bid_amount):"Package price to be confirmed";
+    const status=String(a.status||"pending").toLowerCase();
+    const payment=String(a.payment_status||"PENDING").toUpperCase();
+    return `<tr style="border-top:1px solid #e5e7eb;vertical-align:top;">
+      <td style="padding:10px;"><strong>${spAppEscape(a.applicant_name)}</strong><br>${spAppEscape(a.business_name)}<br><small>ID: ${id}</small><br><small>Edition: ${spAppEscape(a.edition||"—")}</small></td>
+      <td style="padding:10px;">${spAppEscape(a.mobile)}<br>${spAppEscape(a.email||"—")}<br><small>${spAppEscape(a.business_address)}</small></td>
+      <td style="padding:10px;">${category}<br><small>Type: ${spAppEscape(a.sponsorship_type)}</small></td>
+      <td style="padding:10px;"><strong>${amount}</strong></td>
+      <td style="padding:10px;">${spAppEscape(date)}</td>
+      <td style="padding:10px;">${spAppEscape(status.toUpperCase())}</td>
+      <td style="padding:10px;">${spAppEscape(payment)}</td>
+      <td style="padding:10px;min-width:160px;">
+        <select id="spStatus_${id}" style="width:100%;padding:7px;margin-bottom:6px;"><option value="pending" ${status==="pending"?"selected":""}>Pending</option><option value="approved" ${status==="approved"?"selected":""}>Approved</option><option value="rejected" ${status==="rejected"?"selected":""}>Rejected</option></select>
+        <select id="spPayment_${id}" style="width:100%;padding:7px;margin-bottom:6px;"><option value="PENDING" ${payment==="PENDING"?"selected":""}>Payment Pending</option><option value="PAID" ${payment==="PAID"?"selected":""}>Paid</option><option value="FAILED" ${payment==="FAILED"?"selected":""}>Failed</option></select>
+        <button class="blue" type="button" onclick="updateSponsorshipApplication('${id}')">Save Status</button>
+        <button class="secondary" type="button" style="margin-top:5px;" onclick="showSponsorshipApplicantDetails('${id}')">Full Details</button>
+      </td></tr>`;
+  }).join("");
+  window.__spApplicationCache=rows;
+  setSpApplicationsStatus("Applications loaded successfully.");
+}
+function showSponsorshipApplicantDetails(id){
+  const a=(window.__spApplicationCache||[]).find(x=>String(x.id)===String(id));
+  if(!a)return;
+  const lines=["Application ID: "+a.id,"Applicant: "+a.applicant_name,"Business: "+a.business_name,"Mobile: "+a.mobile,"Email: "+(a.email||"—"),"Address: "+a.business_address,"Category: "+(a.package_name||a.sponsorship_type),"Bid Amount: "+(a.bid_amount==null?"—":spAppMoney(a.bid_amount)),"Terms Accepted: "+a.terms_accepted,"Application Status: "+a.status,"Payment Status: "+a.payment_status,"Admin Remarks: "+(a.admin_remarks||"—")];
+  alert(lines.join("\n"));
+}
+async function updateSponsorshipApplication(id){
+  const status=document.getElementById("spStatus_"+id)?.value;
+  const payment=document.getElementById("spPayment_"+id)?.value;
+  if(!status||!payment)return;
+  const remarks=prompt("Admin remarks (optional):","");
+  if(remarks===null)return;
+  const payload={status,payment_status:payment,admin_remarks:remarks.trim()||null,updated_at:new Date().toISOString()};
+  const {error}=await supabaseClient.from("sponsorship_applications").update(payload).eq("id",id);
+  if(error){console.error(error);setSpApplicationsStatus("Update hela nahi: "+error.message,true);return;}
+  setSpApplicationsStatus("Application status updated successfully.");
+  await loadSponsorshipApplications();
+}
+
+/* SPONSORSHIP SETTINGS MANAGEMENT */
+function setSponsorshipStatus(message, isError=false){
+  const el=document.getElementById("spSettingsStatus");
+  if(el){el.textContent=message;el.style.color=isError?"#b91c1c":"#166534";}
+}
+async function loadSponsorshipSettings(){
+  setSponsorshipStatus("Loading sponsorship settings...");
+  const {data,error}=await supabaseClient.from("sponsorship_settings").select("*").eq("id",1).maybeSingle();
+  if(error){console.error(error);setSponsorshipStatus("Load hela nahi: "+error.message,true);return;}
+  if(!data){setSponsorshipStatus("Settings row milila nahi. Supabase SQL success au id=1 row check karantu.",true);return;}
+  const fields={spStartDate:"application_start_date",spEndDate:"application_end_date",spEnabled:"applications_enabled",spMainPrice:"main_price",spMainSlots:"main_slots",spMainAd:"main_ad_seconds",spMainTender:"main_tender_enabled",spPremiumPrice:"premium_price",spPremiumSlots:"premium_slots",spPremiumAd:"premium_ad_seconds",spBasicPrice:"basic_price",spBasicSlots:"basic_slots",spBasicAd:"basic_ad_seconds",spUniformPrice:"uniform_price",spUniformSlots:"uniform_slots",spUniformLottery:"uniform_lottery_enabled"};
+  Object.entries(fields).forEach(([id,key])=>{const el=document.getElementById(id);if(el)el.value=String(data[key]??"");});
+  setSponsorshipStatus("Settings Supabase ru load hela.");
+}
+async function saveSponsorshipSettings(){
+  const button=document.getElementById("spSaveButton");
+  const val=id=>document.getElementById(id).value;
+  const num=id=>val(id)===""?NaN:Number(val(id));
+  const start=val("spStartDate"),end=val("spEndDate");
+  if(!start||!end||end<start){setSponsorshipStatus("Valid start date ebam end date diantu.",true);return;}
+  const payload={id:1,application_start_date:start,application_end_date:end,applications_enabled:val("spEnabled")==="true",main_price:num("spMainPrice"),main_slots:num("spMainSlots"),main_ad_seconds:num("spMainAd"),main_tender_enabled:val("spMainTender")==="true",premium_price:num("spPremiumPrice"),premium_slots:num("spPremiumSlots"),premium_ad_seconds:num("spPremiumAd"),basic_price:num("spBasicPrice"),basic_slots:num("spBasicSlots"),basic_ad_seconds:num("spBasicAd"),uniform_price:num("spUniformPrice"),uniform_slots:num("spUniformSlots"),uniform_lottery_enabled:val("spUniformLottery")==="true",updated_at:new Date().toISOString()};
+  const nums=["main_price","main_slots","main_ad_seconds","premium_price","premium_slots","premium_ad_seconds","basic_price","basic_slots","basic_ad_seconds","uniform_price","uniform_slots"];
+  if(nums.some(k=>!Number.isFinite(payload[k])||payload[k]<0)||["main_slots","premium_slots","basic_slots","uniform_slots"].some(k=>payload[k]<1)){setSponsorshipStatus("Samasta amount/duration valid number heba; slots minimum 1.",true);return;}
+  if(button)button.disabled=true;
+  setSponsorshipStatus("Saving...");
+  const {error}=await supabaseClient.from("sponsorship_settings").upsert(payload,{onConflict:"id"});
+  if(button)button.disabled=false;
+  if(error){console.error(error);setSponsorshipStatus("Save hela nahi: "+error.message,true);return;}
+  setSponsorshipStatus("Success! Sponsorship settings Supabase re save hela.");
 }
 async function logout(){
   await supabaseClient.auth.signOut();
