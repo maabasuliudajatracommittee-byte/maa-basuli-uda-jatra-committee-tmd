@@ -1978,7 +1978,6 @@
       <button class="success" type="button" id="prSaveButton" onclick="savePublicRepresentative()">Save Representative</button>
       <button class="secondary" type="button" onclick="resetPublicRepresentativeForm()">Clear Form</button>
       <button class="blue" type="button" onclick="loadPublicRepresentatives()">Refresh List</button>
-      <button class="success" type="button" onclick="downloadAllPublicRepresentativeCardsPDF()">📄 Download All Public Representative ID Cards (PDF)</button>
     </div>
     <input type="hidden" id="prEditId">
     <p id="prMessage" role="status" style="margin-top:12px;"></p>
@@ -3407,12 +3406,11 @@ async function downloadMemberIdCard(id){
     const doc=collageDocumentHTML([member],branding,"Maa Basuli — Member ID Card",false);
     const toolbar=`
       <div id="individual-card-toolbar" style="position:sticky;top:0;z-index:99999;display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:12px;background:#fff;border-bottom:1px solid #ddd;font:700 15px Arial">
-        <button type="button" id="download-single-card" style="border:0;border-radius:9px;padding:12px 18px;background:#9f3515;color:#fff;font-weight:800;cursor:pointer">⬇ Download ID Card PDF</button>
+        <button type="button" id="download-single-card" style="border:0;border-radius:9px;padding:12px 18px;background:#9f3515;color:#fff;font-weight:800;cursor:pointer">⬇ Download ID Card JPG</button>
         <button type="button" id="print-single-card" style="border:0;border-radius:9px;padding:12px 18px;background:#0f766e;color:#fff;font-weight:800;cursor:pointer">🖨 Print ID Card</button>
         <button type="button" onclick="window.close()" style="border:0;border-radius:9px;padding:12px 18px;background:#475569;color:#fff;font-weight:800;cursor:pointer">Close</button>
       </div>`;
     const controls=`
-      <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>
       <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script>
       <script>
       (function(){
@@ -3428,23 +3426,48 @@ async function downloadMemberIdCard(id){
         document.getElementById('download-single-card')?.addEventListener('click',async()=>{
           const button=document.getElementById('download-single-card');
           try{
-            button.disabled=true;button.textContent='Preparing PDF...';
+            button.disabled=true;button.textContent='Preparing JPG...';
             await waitForImages();
-            if(!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) throw new Error('PDF/Image library could not load. Check internet connection.');
+            if(!window.html2canvas) throw new Error('Image capture library could not load. Check internet connection.');
             const card=document.querySelector('.id-card');
             if(!card) throw new Error('ID Card template not found.');
             const rect=card.getBoundingClientRect();
             if(rect.width<100||rect.height<100) throw new Error('Could not measure the complete ID Card.');
-            const canvas=await window.html2canvas(card,{scale:2,backgroundColor:'#ffffff',useCORS:true,allowTaint:false,logging:false,scrollX:0,scrollY:0,windowWidth:document.documentElement.clientWidth,windowHeight:document.documentElement.clientHeight});
-            const {jsPDF}=window.jspdf;
-            const cardW=85; const cardH=canvas.height/canvas.width*cardW;
-            const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
-            const x=(210-cardW)/2; const y=(297-cardH)/2;
-            pdf.addImage(canvas.toDataURL('image/png'),'PNG',x,y,cardW,cardH,undefined,'FAST');
+            // Render at the card's desktop design width, not the narrow mobile preview width.
+            // The card template is 500px wide on desktop; using a 900px viewport disables
+            // the mobile media query while html2canvas lays out the cloned card.
+            const captureWidth=500;
+            const canvas=await window.html2canvas(card,{
+              scale:3,backgroundColor:'#ffffff',useCORS:true,allowTaint:false,logging:false,
+              scrollX:0,scrollY:0,windowWidth:900,windowHeight:1800,
+              onclone:(clonedDoc)=>{
+                const clonedCard=clonedDoc.querySelector('.id-card');
+                if(clonedCard){
+                  clonedCard.style.setProperty('width',captureWidth+'px','important');
+                  clonedCard.style.setProperty('max-width',captureWidth+'px','important');
+                  clonedCard.style.setProperty('min-width',captureWidth+'px','important');
+                  clonedCard.style.setProperty('box-sizing','border-box','important');
+                  clonedCard.style.setProperty('height','auto','important');
+                  clonedCard.style.setProperty('transform','none','important');
+                  clonedCard.style.setProperty('margin','0 auto','important');
+                  clonedCard.style.setProperty('overflow','hidden','important');
+                }
+                clonedDoc.documentElement.style.width='900px';
+                clonedDoc.body.style.width='900px';
+                clonedDoc.body.style.minWidth='900px';
+                clonedDoc.body.style.margin='0';
+                clonedDoc.body.style.padding='0';
+                clonedDoc.querySelectorAll('#individual-card-toolbar,.collage-title').forEach(el=>el.remove());
+              }
+            });
             const memberId=${JSON.stringify(String(member.member_id||'Member'))};
-            pdf.save('Maa-Basuli-'+memberId.replace(/[^a-z0-9_-]/gi,'-')+'-ID-Card.pdf');
-          }catch(error){console.error('Member ID PDF download failed:',error);alert('ID Card PDF download failed: '+(error.message||error));}
-          finally{button.disabled=false;button.textContent='⬇ Download ID Card PDF';}
+            const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('Could not create JPG image.')),'image/jpeg',0.98));
+            const url=URL.createObjectURL(blob);const link=document.createElement('a');
+            link.href=url;link.download='Maa-Basuli-'+memberId.replace(/[^a-z0-9_-]/gi,'-')+'-ID-Card.jpg';
+            document.body.appendChild(link);link.click();link.remove();
+            setTimeout(()=>URL.revokeObjectURL(url),30000);
+          }catch(error){console.error('Member ID JPG download failed:',error);alert('ID Card JPG download failed: '+(error.message||error));}
+          finally{button.disabled=false;button.textContent='⬇ Download ID Card JPG';}
         });
       })();
       <\/script>`;
@@ -6746,44 +6769,7 @@ body{display:block!important;overflow-x:hidden!important;}
 .id-card.theme-member .member-name{color:#174b75!important}.id-card.theme-member .info-icon{background:#174b75!important}
 .id-card .id-header,.id-card .designation,.id-card .card-title,.id-card .id-footer,.id-card .info-icon{print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important}
 </style>
-<style id="committee-header-text-fit-fix">
-/* Targeted fix only: prevent committee name clipping in desktop preview, JPG/PDF capture and print. */
-@media screen and (min-width:601px){
-  .id-card .id-header .committee-title{
-    left:70px!important; right:62px!important; width:auto!important; max-width:none!important;
-    min-width:0!important; padding:0!important; transform:translateY(-50%)!important;
-    display:flex!important; flex-direction:column!important; align-items:center!important;
-    justify-content:center!important; text-align:center!important; overflow:visible!important;
-  }
-  .id-card .id-header .committee-title .odia,
-  .id-card .id-header .committee-title .english,
-  .id-card .id-header .committee-title .location{
-    display:block!important; width:100%!important; max-width:100%!important;
-    white-space:normal!important; overflow:visible!important; text-overflow:unset!important;
-    overflow-wrap:normal!important; word-break:normal!important; text-align:center!important;
-  }
-  .id-card .id-header .committee-title .odia{font-size:15px!important;line-height:1.2!important;margin:0!important;}
-  .id-card .id-header .committee-title .english{font-size:14px!important;line-height:1.15!important;margin:3px 0 0!important;}
-  .id-card .id-header .committee-title .location{font-size:10px!important;line-height:1.15!important;margin:3px 0 0!important;}
-}
-@media print{
-  .id-card .id-header .committee-title{
-    left:16mm!important;right:13mm!important;width:auto!important;max-width:none!important;
-    padding:0!important;transform:translateY(-50%)!important;overflow:visible!important;
-  }
-  .id-card .id-header .committee-title .odia,
-  .id-card .id-header .committee-title .english,
-  .id-card .id-header .committee-title .location{
-    width:100%!important;max-width:100%!important;white-space:normal!important;
-    overflow:visible!important;text-overflow:unset!important;overflow-wrap:normal!important;
-    word-break:normal!important;text-align:center!important;
-  }
-  .id-card .id-header .committee-title .odia{font-size:3.1mm!important;line-height:1.15!important;}
-  .id-card .id-header .committee-title .english{font-size:2.6mm!important;line-height:1.12!important;margin-top:1mm!important;}
-  .id-card .id-header .committee-title .location{font-size:1.9mm!important;line-height:1.1!important;margin-top:.7mm!important;}
-}
-</style>
-</head><body><h2 class="collage-title">${collageEscape(title)} — ${list.length} Members</h2><main>${cards}</main>${forPrint?`<script>window.addEventListener('load',()=>{const imgs=[...document.images];Promise.all(imgs.map(i=>i.complete?Promise.resolve():new Promise(r=>{i.onload=r;i.onerror=r}))).then(()=>setTimeout(()=>window.print(),1000));});<\/script>`:''}</body></html>`;
+</head><body><h2 class="collage-title">${collageEscape(title)} — ${list.length} Members</h2><main>${cards}</main>${forPrint?`<script>window.addEventListener('load',()=>{const imgs=[...document.images];Promise.all(imgs.map(i=>i.complete?Promise.resolve():new Promise(r=>{i.onload=r;i.onerror=r}))).then(()=>setTimeout(()=>window.print(),1000));});<\\/script>`:''}</body></html>`;
 }
 async function generateLatest20MemberCollage(){
   document.getElementById("memberCollageOptions")?.remove();
@@ -6813,8 +6799,7 @@ async function generateLatest20MemberCollage(){
 }
 
 async function printAllApprovedMemberIDCards(){
-  // Use the exact same PDF generation pipeline as Download All Approved Member ID Cards.
-  // This avoids the separate browser/A4 print layout and guarantees identical card size/design.
+  // Print uses the same full-size PDF generator as Download, preserving the card preview.
   return generateAllMembersCollagePDF();
 }
 
@@ -6822,58 +6807,63 @@ async function generateAllMembersCollagePDF(){
   document.getElementById("memberCollageOptions")?.remove();
   try{
     const list=getCollageMembers();
-    if(!list.length) throw new Error("No approved members with Member ID were found.");
+    if(!list.length) throw new Error("No approved active members with Member ID were found.");
     const branding=await getCollageBranding();
     const win=window.open("","_blank");
     if(!win) throw new Error("Allow pop-ups for this website, then try again.");
+    // Keep the existing ID-card HTML and styling untouched; only export/print handling changes.
     const doc=collageDocumentHTML(list,branding,"Maa Basuli — All Approved Member ID Cards",false);
-    const pdfScript=`
-      <div id="pdf-status" style="position:fixed;top:8px;left:0;right:0;z-index:999999;text-align:center;background:#fff;padding:10px;font: bold 14px Arial;border-bottom:1px solid #ddd">Preparing PDF…</div>
+    win.document.open();
+    win.document.write(doc.replace('</body>', `
+      <div id="pdf-status" style="position:fixed;top:8px;left:0;right:0;z-index:99999;text-align:center;background:#fff;padding:8px;font:14px Arial">Preparing ID Card 1 of ${list.length}…</div>
       <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>
       <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script>
       <script>
       window.addEventListener('load',async()=>{
         const status=document.getElementById('pdf-status');
-        const pause=()=>new Promise(resolve=>setTimeout(resolve,40));
         try{
-          if(document.fonts?.ready) await document.fonts.ready;
           const imgs=[...document.images];
-          for(const im of imgs){
-            if(im.complete) continue;
-            await new Promise(resolve=>{im.addEventListener('load',resolve,{once:true});im.addEventListener('error',resolve,{once:true});setTimeout(resolve,12000);});
-          }
-          if(!window.jspdf?.jsPDF) throw new Error('PDF library load hela nahi. Internet connection check karantu.');
-          if(!window.html2canvas) throw new Error('Card image library load hela nahi. Internet connection check karantu.');
-          const cards=[...document.querySelectorAll('.id-card')];
-          if(!cards.length) throw new Error('ID Card template milila nahi.');
+          await Promise.all(imgs.map(im=>im.complete?Promise.resolve():new Promise(resolve=>{im.onload=resolve;im.onerror=resolve;})));
+          await new Promise(resolve=>setTimeout(resolve,700));
+          if(!window.jspdf || !window.jspdf.jsPDF) throw new Error('PDF library could not load. Check internet connection and allow cdnjs.cloudflare.com.');
+          if(!window.html2canvas) throw new Error('ID card image library could not load. Check internet connection.');
           const {jsPDF}=window.jspdf;
-          const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:[100,140],compress:true});
+          const cards=[...document.querySelectorAll('.id-card')];
+          if(!cards.length) throw new Error('No ID cards found for export.');
+          const scale=3;
+          let pdf=null;
           for(let i=0;i<cards.length;i++){
-            status.textContent='Preparing ID Card '+(i+1)+' of '+cards.length+'…';
-            await pause();
+            if(status) status.textContent='Preparing ID Card '+(i+1)+' of '+cards.length+'…';
             const card=cards[i];
-            const canvas=await window.html2canvas(card,{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false,scrollX:0,scrollY:0,windowWidth:Math.max(document.documentElement.clientWidth,card.scrollWidth),windowHeight:Math.max(document.documentElement.clientHeight,card.scrollHeight)});
-            const pageW=100,pageH=140;
-            const imageData=canvas.toDataURL('image/png');
-            if(i) pdf.addPage([pageW,pageH],'portrait');
-            const ratio=Math.min(pageW/canvas.width,pageH/canvas.height);
-            const imageW=canvas.width*ratio,imageH=canvas.height*ratio;
-            pdf.addImage(imageData,'PNG',(pageW-imageW)/2,(pageH-imageH)/2,imageW,imageH,undefined,'FAST');
-            canvas.width=1;canvas.height=1;
-            await pause();
+            const canvas=await html2canvas(card,{scale,useCORS:true,allowTaint:false,backgroundColor:null,logging:false,windowWidth:Math.max(900,card.scrollWidth),scrollX:0,scrollY:0});
+            // Convert the rendered card's actual CSS-pixel dimensions to millimetres.
+            // This creates a page exactly matching the card's aspect ratio and size,
+            // rather than shrinking it onto an A4 sheet.
+            const pageW=(canvas.width/scale)*25.4/96;
+            const pageH=(canvas.height/scale)*25.4/96;
+            if(!pdf) pdf=new jsPDF({orientation:pageH>=pageW?'portrait':'landscape',unit:'mm',format:[pageW,pageH],compress:true});
+            else pdf.addPage([pageW,pageH],pageH>=pageW?'portrait':'landscape');
+            pdf.addImage(canvas.toDataURL('image/png'),'PNG',0,0,pageW,pageH,undefined,'FAST');
           }
-          status.textContent='Saving PDF…';
-          await pause();
-          pdf.save('Maa-Basuli-All-Approved-Member-ID-Cards.pdf');
-          status.textContent='PDF download started. You can close this tab.';
-        }catch(error){console.error('Bulk member PDF error:',error);if(status)status.textContent='PDF failed: '+(error.message||error);}
+          if(status) status.textContent='PDF ready — opening print dialog…';
+          const blob=pdf.output('blob');
+          const blobUrl=URL.createObjectURL(blob);
+          const a=document.createElement('a');
+          a.href=blobUrl;
+          a.download='Maa-Basuli-All-Approved-Member-ID-Cards.pdf';
+          document.body.appendChild(a);a.click();a.remove();
+          if(status) status.textContent='PDF downloaded. Open the PDF and print at Actual Size / 100%.';
+          setTimeout(()=>URL.revokeObjectURL(blobUrl),60000);
+        }catch(error){
+          console.error(error);
+          if(status) status.textContent='PDF could not be created: '+(error.message||error);
+        }
       });
-      <\/script>`;
-    win.document.open();
-    win.document.write(doc.replace('</body>',pdfScript+'</body>'));
+      <\/script></body>`));
     win.document.close();
   }catch(e){alert("PDF download failed: "+(e.message||e));}
 }
+
 
 /* =====================================================
    PUBLIC REPRESENTATIVES MANAGEMENT
@@ -7042,78 +7032,6 @@ async function deletePublicRepresentative(id){
   if(error){setPrMessage("Delete failed: "+error.message,true);return;}
   setPrMessage("Representative record deleted.");await loadPublicRepresentatives();
 }
-function makeVipMemberRecord(r){
-  const startYear=r.term_start?String(r.term_start).slice(0,4):"—";
-  const endYear=r.term_end?String(r.term_end).slice(0,4):"—";
-  const period=(startYear!=="—"&&endYear!=="—")?`${startYear}-${endYear}`:(startYear!=="—"?startYear:(endYear!=="—"?endYear:"—"));
-  return {member_id:r.representative_id||("VIP-"+r.id),full_name:r.full_name||"—",designation:r.role||"Public Representative",member_status:String(r.representative_status||"Inactive").toLowerCase()==="current"?"active":"inactive",profile_photo_url:r.photo_url||"",mobile:r.mobile||"—",village:r.constituency_name||"—",address:r.address||"—",date_of_birth:period,blood_group:"",member_since:(r.age!=null?String(r.age)+" Years":"—"),email:"—"};
-}
-function applyVipCardMarkup(doc, records){
-  let out=doc.replace('class="id-card ', 'class="id-card vip-card ')
-    .replace('<div class="card-title">DIGITAL ID CARD</div>','<div class="card-title vip-card-title">✦ VIP ID CARD ✦</div>')
-    .replace('<span class="info-label">Date of Birth</span>','<span class="info-label">Sarpanch Period</span>')
-    .replace('<span class="info-label">Member Since</span>','<span class="info-label">Age</span>')
-    .replace(/<div class="info-row"><span class="info-icon">♥<\/span><span class="info-label">Blood Group<\/span>[\s\S]*?<\/div>/g,'')
-    .replace(/Official Digital Member Identity Card • Maa Basuli Uda Jatra Committee/g,'Committee-issued Public Representative VIP Identity Card • Not a Government ID');
-  const areas=records.map(r=>`<div class="vip-area-name"><span class="vip-area-label">${prEscape(r.constituency_type||"Area")}</span><span class="vip-area-value">${prEscape(r.constituency_name||"—")}</span></div>`);
-  let i=0;
-  out=out.replace(/<div class="member-id-line">/g,()=>`${areas[i++]||''}<div class="member-id-line">`);
-  const vipCss=`.id-card.vip-card{background:linear-gradient(145deg,#fffdf4 0%,#f1e8d4 52%,#fffaf0 100%)!important;border:7px solid #c5a04a!important;box-shadow:0 10px 28px rgba(35,15,55,.28)!important}.id-card.vip-card .id-header,.id-card.vip-card .id-footer{background:linear-gradient(110deg,#21103f 0%,#48236f 52%,#21103f 100%)!important;color:#fff8e8!important;border-color:#e5c66f!important}.id-card.vip-card .card-title.vip-card-title{background:linear-gradient(110deg,#3a185c,#d9b65b,#3a185c)!important;color:#fff9e9!important;border:3px solid #fff0c2!important;border-radius:0 0 24px 24px!important;letter-spacing:2px!important;font-weight:1000!important}.id-card.vip-card .designation{background:linear-gradient(110deg,#281044,#563078,#281044)!important;color:#fff!important;border:3px solid #e8c66e!important;border-radius:18px!important}.id-card.vip-card .vip-area-name{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;width:100%!important;min-height:58px!important;gap:3px!important;margin:0 0 9px!important;padding:8px 12px!important;border:3px solid #c9a64b!important;border-radius:22px!important;background:linear-gradient(135deg,#064b3b,#087653,#064b3b)!important;color:#fff!important;text-align:center!important}.id-card.vip-card .vip-area-label{color:#f1d78d!important;font-size:12px!important;font-weight:900!important;letter-spacing:1px!important;text-transform:uppercase!important}.id-card.vip-card .vip-area-value{color:#fffdf4!important;font-size:18px!important;font-weight:1000!important}.id-card.vip-card .member-name{color:#32164f!important}.id-card.vip-card .member-id-line{border:2px solid #c5a04a!important;background:linear-gradient(90deg,#fff9df,#f0d995)!important}.id-card.vip-card .member-id-badge{background:linear-gradient(110deg,#fff1bd,#d7ad51)!important;color:#32164f!important;border:2px solid #9b6d25!important}.id-card.vip-card .info-icon{background:#38205b!important;color:#fff4d5!important;border:1px solid #d8b45f!important}.id-card.vip-card .card-lower-grid{border-color:#c69b4d!important}.id-card.vip-card .status{background:linear-gradient(110deg,#176b45,#0b8a59)!important;border:2px solid #f1d58a!important;color:white!important}`;
-  return out.replace('</head>',`<style id="vip-card-pdf-theme">${vipCss}</style></head>`);
-}
-async function downloadAllPublicRepresentativeCardsPDF(){
-  try{
-    if(!publicRepresentativeRows.length) await loadPublicRepresentatives();
-    const rows=publicRepresentativeRows||[];
-    if(!rows.length) throw new Error("No public representative records found.");
-    const branding=await getCollageBranding();
-    const members=rows.map(makeVipMemberRecord);
-    let doc=collageDocumentHTML(members,branding,"Maa Basuli — All Public Representative VIP ID Cards",false);
-    doc=applyVipCardMarkup(doc,rows);
-    const win=window.open("","_blank");
-    if(!win) throw new Error("Allow pop-ups for this website, then try again.");
-    const pdfScript=`
-      <div id="pdf-status" style="position:fixed;top:8px;left:0;right:0;z-index:999999;text-align:center;background:#fff;padding:10px;font:bold 14px Arial;border-bottom:1px solid #ddd">Preparing Public Representative PDF…</div>
-      <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>
-      <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script>
-      <script>
-      window.addEventListener('load',async()=>{
-        const status=document.getElementById('pdf-status');
-        const pause=()=>new Promise(resolve=>setTimeout(resolve,40));
-        try{
-          if(document.fonts?.ready) await document.fonts.ready;
-          for(const im of [...document.images]){
-            if(im.complete) continue;
-            await new Promise(resolve=>{im.addEventListener('load',resolve,{once:true});im.addEventListener('error',resolve,{once:true});setTimeout(resolve,12000);});
-          }
-          if(!window.jspdf?.jsPDF) throw new Error('PDF library load hela nahi. Internet connection check karantu.');
-          if(!window.html2canvas) throw new Error('Card image library load hela nahi. Internet connection check karantu.');
-          const cards=[...document.querySelectorAll('.id-card')];
-          if(!cards.length) throw new Error('VIP ID Card template milila nahi.');
-          const {jsPDF}=window.jspdf;
-          const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
-          for(let i=0;i<cards.length;i++){
-            status.textContent='Preparing Public Representative ID Card '+(i+1)+' of '+cards.length+'…';
-            await pause();
-            const card=cards[i];
-            const canvas=await window.html2canvas(card,{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false,scrollX:0,scrollY:0,windowWidth:Math.max(document.documentElement.clientWidth,card.scrollWidth),windowHeight:Math.max(document.documentElement.clientHeight,card.scrollHeight)});
-            const cardW=85,cardH=canvas.height/canvas.width*cardW;
-            if(i)pdf.addPage('a4','portrait');
-            const imageData=canvas.toDataURL('image/jpeg',0.98);
-            pdf.addImage(imageData,'JPEG',(210-cardW)/2,(297-cardH)/2,cardW,cardH,undefined,'FAST');
-            canvas.width=1;canvas.height=1;
-            await pause();
-          }
-          status.textContent='Saving PDF…';await pause();
-          pdf.save('Maa-Basuli-All-Public-Representative-ID-Cards.pdf');
-          status.textContent='PDF download started. You can close this tab.';
-        }catch(e){console.error('Public Representative PDF error:',e);if(status)status.textContent='PDF failed: '+(e.message||e);}
-      });
-      <\/script>`;
-    win.document.open();win.document.write(doc.replace('</body>',pdfScript+'</body>'));win.document.close();
-  }catch(e){alert("Public Representative PDF failed: "+(e.message||e));}
-}
-
 async function printPublicRepresentativeCard(id){
   const r=publicRepresentativeRows.find(x=>String(x.id)===String(id));
   if(!r)return;
@@ -7121,9 +7039,27 @@ async function printPublicRepresentativeCard(id){
   if(!win){setPrMessage("Allow pop-ups to open the VIP ID Card.",true);return;}
   try{
     const branding=await getCollageBranding();
-    const vipMember=makeVipMemberRecord(r);
+    const startYear=r.term_start?String(r.term_start).slice(0,4):"—";
+    const endYear=r.term_end?String(r.term_end).slice(0,4):"—";
+    const period=(startYear!=="—"&&endYear!=="—")?`${startYear}-${endYear}`:(startYear!=="—"?startYear:(endYear!=="—"?endYear:"—"));
+    const areaType=(r.constituency_type||"Area").trim();
+    const areaName=(r.constituency_name||"—").trim();
+    const vipMember={
+      member_id:r.representative_id||("VIP-"+r.id),full_name:r.full_name||"—",
+      designation:r.role||"Public Representative",
+      member_status:String(r.representative_status||"Inactive").toLowerCase()==="current"?"active":"inactive",
+      profile_photo_url:r.photo_url||"",mobile:r.mobile||"—",village:areaName,address:r.address||"—",
+      date_of_birth:period,blood_group:"",member_since:(r.age!=null?String(r.age)+" Years":"—"),email:"—"
+    };
     let doc=collageDocumentHTML([vipMember],branding,"Maa Basuli — VIP ID Card",false);
-    doc=applyVipCardMarkup(doc,[r]);
+    // Apply VIP-specific class and labels to the generated card markup (not a fragile CSS-order override).
+    doc=doc.replace('class="id-card ', 'class="id-card vip-card ');
+    doc=doc.replace('<div class="card-title">DIGITAL ID CARD</div>','<div class="card-title vip-card-title">✦ VIP ID CARD ✦</div>');
+    doc=doc.replace('<span class="info-label">Date of Birth</span>','<span class="info-label">Sarpanch Period</span>');
+    doc=doc.replace('<span class="info-label">Member Since</span>','<span class="info-label">Age</span>');
+    doc=doc.replace('<div class="member-id-line">','<div class="vip-area-name"><span class="vip-area-label">'+prEscape(areaType)+'</span><span class="vip-area-value">'+prEscape(areaName)+'</span></div><div class="member-id-line">');
+    doc=doc.replace(/<div class="info-row"><span class="info-icon">♥<\/span><span class="info-label">Blood Group<\/span>[\s\S]*?<\/div>/,'');
+    doc=doc.replace('Official Digital Member Identity Card • Maa Basuli Uda Jatra Committee','Committee-issued Public Representative VIP Identity Card • Not a Government ID');
     const vipCss=`
       /* VIP CARD — distinct Royal Purple / Antique Gold / Ivory theme */
       .id-card.vip-card{background:linear-gradient(145deg,#fffdf4 0%,#f1e8d4 52%,#fffaf0 100%)!important;border:7px solid #c5a04a!important;box-shadow:0 10px 28px rgba(35,15,55,.28)!important}
@@ -7143,9 +7079,8 @@ async function printPublicRepresentativeCard(id){
       @media print{@page{size:A4 portrait;margin:8mm}.toolbar{display:none!important}.print-id-page{height:auto!important;min-height:0!important;max-height:none!important;padding:0!important}.id-card.vip-card{margin:0 auto!important;box-shadow:none!important}}
     `;
     doc=doc.replace('</head>','<style id="vip-card-final-theme">'+vipCss+'</style></head>');
-    const toolbar='<div class="toolbar" style="position:sticky;top:0;z-index:99999;background:#fff;padding:12px;text-align:center"><button id="vip-pdf-download" style="padding:11px 18px;background:#54142d;color:white;border:2px solid #d8b45f;border-radius:8px;font-weight:900">Download VIP ID Card PDF</button></div>';
-    const pdfScripts=`<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script><script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script><script>document.getElementById('vip-pdf-download').addEventListener('click',async()=>{const b=document.getElementById('vip-pdf-download');try{b.disabled=true;b.textContent='Preparing PDF...';await Promise.all([...document.images].map(im=>im.complete?Promise.resolve():new Promise(r=>{im.onload=r;im.onerror=r;})));if(document.fonts?.ready)await document.fonts.ready;if(!window.jspdf?.jsPDF||!window.html2canvas)throw new Error('PDF libraries did not load.');const card=document.querySelector('.id-card');const c=await html2canvas(card,{scale:3,useCORS:true,allowTaint:false,backgroundColor:'#fff',logging:false,windowWidth:document.documentElement.clientWidth,windowHeight:document.documentElement.clientHeight});const {jsPDF}=window.jspdf;const w=85,h=c.height/c.width*w;const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});pdf.addImage(c.toDataURL('image/png'),'PNG',(210-w)/2,(297-h)/2,w,h,undefined,'FAST');pdf.save('Maa-Basuli-VIP-ID-Card.pdf');}catch(e){alert('VIP PDF failed: '+(e.message||e));}finally{b.disabled=false;b.textContent='Download VIP ID Card PDF';}});<\/script>`;
-    win.document.open();win.document.write(doc.replace('<body>','<body>'+toolbar+pdfScripts));win.document.close();
+    const toolbar='<div class="toolbar" style="position:sticky;top:0;z-index:99999;background:#fff;padding:12px;text-align:center"><button onclick="window.print()" style="padding:11px 18px;background:#54142d;color:white;border:2px solid #d8b45f;border-radius:8px;font-weight:900">Print / Save VIP ID Card as PDF</button></div>';
+    win.document.open();win.document.write(doc.replace('<body>','<body>'+toolbar));win.document.close();
   }catch(error){win.close();console.error('VIP ID Card error:',error);setPrMessage('VIP ID Card open hela nahi: '+(error.message||error),true);}
 }
 
