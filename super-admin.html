@@ -6813,27 +6813,9 @@ async function generateLatest20MemberCollage(){
 }
 
 async function printAllApprovedMemberIDCards(){
-  try{
-    const list=getCollageMembers();
-    if(!list.length) throw new Error("No approved members with Member ID were found.");
-    const branding=await getCollageBranding();
-    const win=window.open("","_blank");
-    if(!win) throw new Error("Allow pop-ups for this website, then try again.");
-    win.document.open();
-    const printDoc=collageDocumentHTML(list,branding,"Maa Basuli — All Approved Member ID Cards",true);
-    const exactPrintCss=`<style id="approved-member-exact-size-print">
-      @page{size:100mm 140mm;margin:0!important}
-      @media print{
-        html,body{width:100mm!important;height:140mm!important;min-width:100mm!important;min-height:140mm!important;margin:0!important;padding:0!important;background:#fff!important;overflow:visible!important}
-        .toolbar,.collage-title{display:none!important}
-        .print-id-page{width:100mm!important;height:140mm!important;min-height:140mm!important;max-height:140mm!important;margin:0!important;padding:0!important;overflow:hidden!important;display:flex!important;align-items:center!important;justify-content:center!important;break-after:page!important;page-break-after:always!important}
-        .print-id-page:last-child{break-after:auto!important;page-break-after:auto!important}
-        .id-card{width:100mm!important;max-width:100mm!important;height:140mm!important;min-height:140mm!important;max-height:140mm!important;margin:0!important;transform:none!important;transform-origin:top left!important;box-shadow:none!important;break-inside:avoid!important;page-break-inside:avoid!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
-      }
-    </style>`;
-    win.document.write(printDoc.replace('</head>',exactPrintCss+'</head>'));
-    win.document.close();
-  }catch(e){alert("Print failed: "+(e.message||e));}
+  // Use the exact same PDF generation pipeline as Download All Approved Member ID Cards.
+  // This avoids the separate browser/A4 print layout and guarantees identical card size/design.
+  return generateAllMembersCollagePDF();
 }
 
 async function generateAllMembersCollagePDF(){
