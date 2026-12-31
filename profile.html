@@ -1151,36 +1151,17 @@ body > nav {
 </style>
 
 
-<style id="profile-dashboard-only-layout-fix">
-/* Member profile dashboard only: hide public website branding/navigation. */
-body > .topbar,
-body > header,
-body > .main-nav-wrap,
-body > .main-nav,
-body > nav,
-body > .site-header { display:none !important; }
-/* Keep the signed-in dashboard content visible and centered. */
-body > .container { margin-top: 12px !important; }
-/* Match the Super Admin bulk master card's 100:140 aspect ratio in preview. */
-#digitalIdSection .id-card-wrapper { width:100% !important; overflow:visible !important; }
-#digitalIdCard {
-  box-sizing:border-box !important;
-  width:min(720px, calc(100vw - 28px)) !important;
-  height:auto !important;
-  min-height:0 !important;
-  aspect-ratio:100 / 140 !important;
-  display:flex !important;
-  flex-direction:column !important;
-  margin:0 auto !important;
-  overflow:hidden !important;
-}
-#digitalIdCard > .id-header { flex:0 0 16.85% !important; height:auto !important; min-height:0 !important; }
-#digitalIdCard > .id-body { flex:1 1 auto !important; min-height:0 !important; display:flex !important; flex-direction:column !important; }
-#digitalIdCard .card-lower-grid { flex:1 1 auto !important; min-height:0 !important; }
-#digitalIdCard > .id-footer { flex:0 0 auto !important; }
-@media(max-width:600px){
-  #digitalIdCard { width:calc(100vw - 28px) !important; max-width:720px !important; }
-}
+<style id="member-dashboard-only-and-master-card-fix">
+/* Only the signed-in member profile page: hide public website chrome, keep dashboard and logout. */
+body.member-dashboard-only > .topbar,
+body.member-dashboard-only > header,
+body.member-dashboard-only > .main-nav-wrap,
+body.member-dashboard-only > nav,
+body.member-dashboard-only > .site-header,
+body.member-dashboard-only #mainNav,
+body.member-dashboard-only .menu-btn { display:none !important; }
+body.member-dashboard-only > .container { margin-top:12px !important; }
+#profileMasterIdCardFrame { display:block; width:520px; max-width:100%; border:0; margin:0 auto; overflow:hidden; background:transparent; }
 </style>
 </head>
 
@@ -1403,6 +1384,7 @@ async function loadSession(){
     return;
   }
   currentUser=data.session.user;
+  document.body.classList.add("member-dashboard-only");
   await loadProfile();
 }
 
@@ -1662,7 +1644,7 @@ async function renderProfileMasterIdCard(profile){
       frame.id='profileMasterIdCardFrame';
       frame.title='Official Member ID Card';
       frame.setAttribute('scrolling','no');
-      frame.style.cssText='display:block;width:100%;max-width:760px;height:900px;border:0;background:transparent;overflow:hidden;margin:0 auto;';
+      frame.style.cssText='display:block;width:520px;max-width:100%;height:720px;border:0;background:transparent;overflow:hidden;margin:0 auto;';
       wrapper.parentNode.insertBefore(frame,wrapper.nextSibling);
     }
     const branding=await getCollageBranding();
@@ -1675,11 +1657,13 @@ async function renderProfileMasterIdCard(profile){
         await new Promise(resolve=>setTimeout(resolve,100));
         const card=doc.querySelector('.id-card');
         const article=doc.querySelector('.print-id-page');
-        const h=Math.ceil(Math.max(card?.getBoundingClientRect().height||0,article?.scrollHeight||0,doc.body?.scrollHeight||0)+12);
+        const h=Math.ceil((card?.getBoundingClientRect().height||article?.scrollHeight||0)+2);
         frame.style.height=h+'px';
       }catch(e){console.warn('Master ID card preview sizing:',e);frame.style.height='900px';}
     };
-    frame.srcdoc=profileMasterCardDocument([{...profile,village:getVillageName(profile.village)}],branding,'Maa Basuli — Member ID Card',false);
+    const previewDoc=profileMasterCardDocument([{...profile,village:getVillageName(profile.village)}],branding,'Maa Basuli — Member ID Card',false);
+    const previewOnlyCss=`<style id="profile-card-preview-crop">html,body{margin:0!important;padding:0!important;background:transparent!important;overflow:hidden!important}.collage-title,.toolbar{display:none!important}.print-id-page{width:100%!important;min-height:0!important;height:auto!important;max-height:none!important;padding:0!important;margin:0!important;max-width:none!important;overflow:visible!important;break-after:auto!important;page-break-after:auto!important}.id-card{margin:0 auto!important;transform:none!important;box-shadow:0 8px 25px rgba(0,0,0,.18)!important}</style>`;
+    frame.srcdoc=previewDoc.replace('</head>',previewOnlyCss+'</head>');
   }catch(error){
     console.error('Master ID card preview failed:',error);
     const frame=document.getElementById('profileMasterIdCardFrame');
@@ -1841,7 +1825,7 @@ function profileMasterCardDocument(list, branding, title, forPrint){
 }
 
 async function downloadIdCard(){
-  if(!currentProfile||String(currentProfile.approval_status||"").toLowerCase()!=="approved"||!currentProfile.member_id){
+  if(!currentProfile||String(currentProfile.approval_status||"").toLowerCase().trim()!=="approved"||!currentProfile.member_id){
     alert("ID Card download will be available after Admin/Super Admin approval.");
     return;
   }
@@ -1850,34 +1834,38 @@ async function downloadIdCard(){
   try{
     const branding=await getCollageBranding();
     const doc=profileMasterCardDocument([{...currentProfile,village:getVillageName(currentProfile.village)}],branding,"Maa Basuli — Member ID Card",false);
-    const pdfEnhancement=`
-      <div id="pdf-status" style="position:fixed;top:8px;left:0;right:0;z-index:99999;text-align:center;background:#fff;padding:8px;font:14px Arial">Preparing member ID card PDF…</div>
-      <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script>
+    const pdfScript=`
+      <div id="pdf-status" style="position:fixed;top:8px;left:0;right:0;z-index:999999;text-align:center;background:#fff;padding:10px;font:bold 14px Arial;border-bottom:1px solid #ddd">Preparing PDF…</div>
       <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script>
       <script>
       window.addEventListener('load',async()=>{
+        const status=document.getElementById('pdf-status');
         try{
+          if(document.fonts?.ready) await document.fonts.ready;
           const imgs=[...document.images];
-          await Promise.all(imgs.map(im=>im.complete?Promise.resolve():new Promise(resolve=>{im.onload=resolve;im.onerror=resolve;})));
-          await new Promise(resolve=>setTimeout(resolve,700));
+          for(const im of imgs){if(!im.complete) await new Promise(resolve=>{im.addEventListener('load',resolve,{once:true});im.addEventListener('error',resolve,{once:true});setTimeout(resolve,12000);});}
+          if(!window.jspdf?.jsPDF) throw new Error('PDF library load hela nahi. Internet connection check karantu.');
+          if(!window.html2canvas) throw new Error('Card image library load hela nahi. Internet connection check karantu.');
+          const card=document.querySelector('.id-card');
+          if(!card) throw new Error('ID Card template milila nahi.');
           const {jsPDF}=window.jspdf;
           const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:[100,140],compress:true});
-          const card=document.querySelector('.id-card');
-          if(!card)throw new Error('ID card template not found.');
-          const canvas=await html2canvas(card,{scale:3,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false,windowWidth:Math.max(document.documentElement.clientWidth,card.scrollWidth),windowHeight:Math.max(document.documentElement.clientHeight,card.scrollHeight),scrollX:0,scrollY:0});
-          const cardW=100;
-          const cardH=140;
-          pdf.addImage(canvas.toDataURL('image/png'),'PNG',0,0,cardW,cardH,undefined,'FAST');
-          document.getElementById('pdf-status')?.remove();
+          const canvas=await window.html2canvas(card,{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false,scrollX:0,scrollY:0,windowWidth:Math.max(document.documentElement.clientWidth,card.scrollWidth),windowHeight:Math.max(document.documentElement.clientHeight,card.scrollHeight)});
+          const pageW=100,pageH=140;
+          const ratio=Math.min(pageW/canvas.width,pageH/canvas.height);
+          const imageW=canvas.width*ratio,imageH=canvas.height*ratio;
+          pdf.addImage(canvas.toDataURL('image/png'),'PNG',(pageW-imageW)/2,(pageH-imageH)/2,imageW,imageH,undefined,'FAST');
+          canvas.width=1;canvas.height=1;
+          status?.remove();
           pdf.save((document.body.dataset.memberId||'member')+'-digital-id-card.pdf');
-        }catch(error){console.error(error);const status=document.getElementById('pdf-status');if(status)status.textContent='PDF ତିଆରି ହୋଇପାରିଲା ନାହିଁ। Internet connection ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।';}
+        }catch(error){console.error(error);if(status)status.textContent='PDF ତିଆରି ହୋଇପାରିଲା ନାହିଁ: '+(error.message||error);}
       });
       <\/script>`;
-    const finalDoc=doc.replace('<body>', '<body data-member-id="'+String(currentProfile.member_id).replace(/[&<>"']/g,'')+'">').replace('</body>',pdfEnhancement+'</body>');
+    const finalDoc=doc.replace('<body>','<body data-member-id="'+String(currentProfile.member_id).replace(/[&<>"']/g,'')+'">').replace('</body>',pdfScript+'</body>');
     win.document.open();win.document.write(finalDoc);win.document.close();
   }catch(error){win.close();alert("ID Card PDF download failed: "+(error.message||error));console.error(error);}
 }
-
 async function printIdCard(){
   if(!currentProfile||String(currentProfile.approval_status||"").toLowerCase()!=="approved"||!currentProfile.member_id){
     alert("ID Card print will be available after Admin/Super Admin approval.");
@@ -1887,23 +1875,22 @@ async function printIdCard(){
   if(!win){alert("Allow pop-ups for this website, then try again.");return;}
   try{
     const branding=await getCollageBranding();
-    win.document.open();
-    const masterDoc=profileMasterCardDocument([{...currentProfile,village:getVillageName(currentProfile.village)}],branding,"Maa Basuli — Member ID Card",true);
-    const exactPrintCss=`<style id="profile-exact-master-print-size">
+    const doc=profileMasterCardDocument([{...currentProfile,village:getVillageName(currentProfile.village)}],branding,"Maa Basuli — Member ID Card",true);
+    const exactPrintCss=`<style id="approved-member-exact-size-print">
       @page{size:100mm 140mm;margin:0!important}
       @media print{
-        html,body{width:100mm!important;height:140mm!important;min-width:100mm!important;min-height:140mm!important;margin:0!important;padding:0!important;background:#fff!important;overflow:hidden!important}
+        html,body{width:100mm!important;height:140mm!important;min-width:100mm!important;min-height:140mm!important;margin:0!important;padding:0!important;background:#fff!important;overflow:visible!important}
         .toolbar,.collage-title{display:none!important}
         .print-id-page{width:100mm!important;height:140mm!important;min-height:140mm!important;max-height:140mm!important;margin:0!important;padding:0!important;overflow:hidden!important;display:flex!important;align-items:center!important;justify-content:center!important;break-after:page!important;page-break-after:always!important}
         .print-id-page:last-child{break-after:auto!important;page-break-after:auto!important}
-        .id-card{width:100mm!important;max-width:100mm!important;height:140mm!important;min-height:140mm!important;max-height:140mm!important;margin:0!important;transform:none!important;box-shadow:none!important;break-inside:avoid!important;page-break-inside:avoid!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+        .id-card{width:100mm!important;max-width:100mm!important;height:140mm!important;min-height:140mm!important;max-height:140mm!important;margin:0!important;transform:none!important;transform-origin:top left!important;box-shadow:none!important;break-inside:avoid!important;page-break-inside:avoid!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
       }
     </style>`;
-    win.document.write(masterDoc.replace('</head>',exactPrintCss+'</head>'));
+    win.document.open();
+    win.document.write(doc.replace('</head>',exactPrintCss+'</head>'));
     win.document.close();
   }catch(error){win.close();alert("ID Card print failed: "+(error.message||error));console.error(error);}
 }
-
 function viewPublicProfile(){
   if(!currentProfile||!currentProfile.member_id){
     alert("Public profile will be available after Super Admin approval.");
