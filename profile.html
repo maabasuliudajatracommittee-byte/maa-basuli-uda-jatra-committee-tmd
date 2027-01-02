@@ -795,13 +795,15 @@ footer a{
 html,body{margin:0!important;padding:0!important;font-family:Arial,Helvetica,sans-serif;color:#17243b;background:#eee9dc}
 body{padding:18px!important}
 .id-card{width:720px;max-width:100%;min-height:1120px;margin:0 auto;background:#fffaf0;border:7px solid #c99b27;border-radius:30px;overflow:hidden;position:relative;box-shadow:0 8px 24px rgba(50,20,10,.18);display:flex;flex-direction:column}
-.id-header{height:170px;min-height:170px;flex:0 0 170px;position:relative;display:flex;align-items:center;justify-content:flex-start;padding:14px 18px;background:linear-gradient(110deg,#710819 0%,#9b0719 58%,#720918 100%);color:#fff4d2;overflow:hidden;border-bottom:5px solid #d9b64e}
-.logo{width:116px;height:116px;flex:0 0 116px;object-fit:contain;border-radius:50%;background:#fff;padding:4px;border:5px solid #e7c45e;z-index:2}
-.committee-title{position:absolute;left:136px;right:136px;top:50%;transform:translateY(-50%);text-align:center;min-width:0;overflow:visible;z-index:1}
+.id-header{height:170px;min-height:170px;flex:0 0 170px;position:relative;display:grid;grid-template-columns:116px minmax(0,1fr) 100px;column-gap:10px;align-items:center;padding:14px 18px;background:linear-gradient(110deg,#710819 0%,#9b0719 58%,#720918 100%);color:#fff4d2;overflow:hidden;border-bottom:5px solid #d9b64e}
+.logo{grid-column:1;width:116px;height:116px;flex:0 0 116px;object-fit:contain;border-radius:50%;background:#fff;padding:4px;border:5px solid #e7c45e;z-index:2}
+.committee-title{grid-column:2;position:relative;left:auto;right:auto;top:auto;transform:none;width:100%;min-width:0;margin:0;text-align:center;overflow:hidden;z-index:1;justify-self:stretch;align-self:center}
 .committee-title .odia{font-family:"Noto Sans Odia","Nirmala UI",Arial,sans-serif;font-size:clamp(17px,3.1vw,29px);font-weight:900;line-height:1.25;white-space:normal;overflow-wrap:anywhere;color:#ffdf48}
 .committee-title .english{font-size:clamp(16px,2.6vw,24px);font-weight:900;line-height:1.18;margin-top:7px;white-space:normal;overflow-wrap:anywhere;color:#fff}
 .committee-title .location{font-size:14px;line-height:1.25;margin-top:7px;white-space:normal;color:#fff4cf}
 .id-header:before{right:14px!important;width:100px!important;height:112px!important;opacity:1}
+@media(max-width:540px){.id-header{grid-template-columns:56px minmax(0,1fr) 50px;column-gap:5px;padding:8px;height:108px;min-height:108px;flex-basis:108px}.logo{grid-column:1;width:56px;height:56px;flex-basis:56px;padding:2px;border-width:3px}.committee-title{grid-column:2;position:relative;left:auto;right:auto;top:auto;transform:none;width:100%;margin:0;text-align:center;overflow:hidden}.committee-title .odia{font-size:clamp(11px,3.2vw,16px);line-height:1.18;font-weight:900;white-space:normal;overflow-wrap:anywhere}.committee-title .english{font-size:clamp(10px,2.9vw,14px);line-height:1.15;font-weight:900;margin-top:4px;white-space:normal;overflow-wrap:anywhere}.committee-title .location{font-size:clamp(8px,2.2vw,11px);line-height:1.15;margin-top:4px;white-space:normal;overflow-wrap:anywhere}.id-header:before{right:5px!important;width:50px!important;height:58px!important}}
+@media print{.id-header{grid-template-columns:76px minmax(0,1fr) 68px;column-gap:8px}.logo{width:76px;height:76px;flex-basis:76px}.committee-title{grid-column:2;position:relative;left:auto;right:auto;top:auto;transform:none}.committee-title .odia{font-size:19px}.committee-title .english{font-size:17px}.committee-title .location{font-size:12px}.id-header:before{right:8px!important;width:68px!important;height:76px!important}}
 .id-body{position:relative;flex:1;min-height:0;padding:0 28px 24px!important;isolation:isolate;z-index:0;display:flex;flex-direction:column}
 .id-body:before{left:0;right:0;bottom:0;height:175px;opacity:.16;z-index:-1}
 .card-title{align-self:center;position:relative;z-index:4;margin:0 auto 24px;padding:12px 42px;min-width:58%;max-width:92%;text-align:center;border:5px solid #d7b34a;border-radius:0 0 24px 24px;background:linear-gradient(110deg,#790b1c,#a20c20,#790b1c);color:#fff;font-size:30px;font-weight:900;letter-spacing:1px;line-height:1.15;box-shadow:0 4px 9px rgba(60,20,10,.16)}
@@ -1056,88 +1058,6 @@ body{display:block!important;overflow-x:hidden!important;}
 
 </style>
 
-<style id="member-id-match-super-admin-size-and-print">
-/* Match the Super Admin ID card's full-size layout on the Member profile */
-#digitalIdCard{
-  box-sizing:border-box!important;
-  width:720px!important;
-  max-width:calc(100vw - 24px)!important;
-  min-height:1120px!important;
-  height:auto!important;
-  margin:0 auto!important;
-  overflow:hidden!important;
-}
-#digitalIdCard .id-header{
-  height:170px!important;
-  min-height:170px!important;
-  max-height:170px!important;
-  flex:0 0 170px!important;
-}
-#digitalIdCard .logo,
-#digitalIdCard #cardLogo{
-  object-fit:contain!important;
-  object-position:center!important;
-  image-rendering:auto!important;
-  filter:none!important;
-  opacity:1!important;
-  -webkit-print-color-adjust:exact!important;
-  print-color-adjust:exact!important;
-}
-@media screen and (max-width:600px){
-  #digitalIdCard{
-    width:calc(100vw - 24px)!important;
-    max-width:720px!important;
-    min-height:0!important;
-  }
-}
-@media print{
-  @page{size:A4 portrait;margin:0}
-  html,body{
-    width:210mm!important;min-width:210mm!important;
-    height:297mm!important;margin:0!important;padding:0!important;
-    background:#fff!important;overflow:hidden!important;
-    -webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;
-  }
-  body *{visibility:hidden!important}
-  #digitalIdCard,#digitalIdCard *{visibility:visible!important}
-  #digitalIdSection,#digitalIdSection .id-card-wrapper{
-    display:block!important;position:static!important;
-    width:auto!important;height:auto!important;max-width:none!important;
-    margin:0!important;padding:0!important;border:0!important;
-    overflow:visible!important;background:transparent!important;
-  }
-  #digitalIdCard{
-    display:flex!important;position:fixed!important;
-    left:50%!important;top:50%!important;
-    transform:translate(-50%,-50%)!important;
-    transform-origin:center center!important;
-    width:190mm!important;max-width:190mm!important;
-    height:277mm!important;min-height:277mm!important;max-height:277mm!important;
-    margin:0!important;box-sizing:border-box!important;
-    border:1.5mm solid #c9a64b!important;border-radius:8mm!important;
-    overflow:hidden!important;box-shadow:none!important;
-    break-inside:avoid!important;page-break-inside:avoid!important;
-  }
-  #digitalIdCard .id-header{
-    height:35mm!important;min-height:35mm!important;max-height:35mm!important;
-    flex:0 0 35mm!important;
-  }
-  #digitalIdCard .logo,#digitalIdCard #cardLogo{
-    width:25mm!important;height:25mm!important;
-    max-width:25mm!important;max-height:25mm!important;
-    object-fit:contain!important;object-position:center!important;
-    image-rendering:auto!important;filter:none!important;opacity:1!important;
-  }
-  #digitalIdCard img{
-    -webkit-print-color-adjust:exact!important;
-    print-color-adjust:exact!important;
-  }
-  #digitalIdSection>h2,.id-actions,header,nav,.topbar,.site-header,.main-nav,
-  .profile-grid,.profile-setup-overlay,button,.save-btn{display:none!important}
-  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
-}
-</style>
-
 
 <style id="profile-only-layout">
 /* Hide only the public website chrome on the signed-in member profile page.
@@ -1161,26 +1081,6 @@ body > nav,
 body > .site-header { display:none !important; }
 /* Keep the signed-in dashboard content visible and centered. */
 body > .container { margin-top: 12px !important; }
-/* Match the Super Admin bulk master card's 100:140 aspect ratio in preview. */
-#digitalIdSection .id-card-wrapper { width:100% !important; overflow:visible !important; }
-#digitalIdCard {
-  box-sizing:border-box !important;
-  width:min(720px, calc(100vw - 28px)) !important;
-  height:auto !important;
-  min-height:0 !important;
-  aspect-ratio:100 / 140 !important;
-  display:flex !important;
-  flex-direction:column !important;
-  margin:0 auto !important;
-  overflow:hidden !important;
-}
-#digitalIdCard > .id-header { flex:0 0 16.85% !important; height:auto !important; min-height:0 !important; }
-#digitalIdCard > .id-body { flex:1 1 auto !important; min-height:0 !important; display:flex !important; flex-direction:column !important; }
-#digitalIdCard .card-lower-grid { flex:1 1 auto !important; min-height:0 !important; }
-#digitalIdCard > .id-footer { flex:0 0 auto !important; }
-@media(max-width:600px){
-  #digitalIdCard { width:calc(100vw - 28px) !important; max-width:720px !important; }
-}
 </style>
 
 <style id="profile-dashboard-only-layout">
@@ -3624,132 +3524,11 @@ loadSession();
 </script>
 
 
-<style id="final-header-three-column-fix">
-/* Final fix: keep the title in the middle grid column; never offset it over either logo. */
-.id-card .id-header{display:grid!important;grid-template-columns:clamp(48px,15vw,66px) minmax(0,1fr) clamp(48px,13vw,60px)!important;column-gap:7px!important;align-items:center!important;justify-content:stretch!important;position:relative!important;overflow:hidden!important;}
-.id-card .id-header>.logo,.id-card .id-header .logo{grid-column:1!important;grid-row:1!important;justify-self:center!important;position:relative!important;z-index:3!important;}
-.id-card .id-header .committee-title{position:relative!important;grid-column:2!important;grid-row:1!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;padding:0!important;text-align:center!important;overflow:hidden!important;z-index:2!important;}
-.id-card .id-header .committee-title .odia,.id-card .id-header .committee-title .english,.id-card .id-header .committee-title .location{display:block!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important;text-align:center!important;}
-.id-card .id-header .committee-title .odia{font-size:clamp(10px,3.2vw,15px)!important;line-height:1.18!important;margin:0!important;}
-.id-card .id-header .committee-title .english{font-size:clamp(9px,2.9vw,13px)!important;line-height:1.12!important;margin:3px 0 0!important;}
-.id-card .id-header .committee-title .location{font-size:clamp(7px,2.2vw,10px)!important;line-height:1.15!important;margin:3px 0 0!important;}
-.id-card .id-header:before{grid-column:3!important;right:3px!important;left:auto!important;z-index:1!important;pointer-events:none!important;}
-@media(max-width:380px){.id-card .id-header{grid-template-columns:53px minmax(0,1fr) 45px!important;column-gap:4px!important}.id-card .id-header .committee-title .odia{font-size:10px!important}.id-card .id-header .committee-title .english{font-size:9px!important}.id-card .id-header .committee-title .location{font-size:7px!important}}
-</style>
-
-
-<style id="super-admin-exact-single-member-print-fix">
-/* Match Super Admin's one-card-per-A4 print/PDF output: 85mm card centered on A4. */
-@page { size: A4 portrait; margin: 0 !important; }
-@media print {
-  html, body {
-    width: 210mm !important; height: 297mm !important;
-    min-height: 297mm !important; margin: 0 !important; padding: 0 !important;
-    background: #fff !important; overflow: hidden !important;
-    -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important;
-  }
-  body { position: relative !important; }
-  body * { visibility: hidden !important; }
-  #digitalIdCard, #digitalIdCard * { visibility: visible !important; }
-  /* Do not hide the ID card's own header or member identity/photo grid. */
-  #digitalIdCard .id-header,
-  #digitalIdCard .id-body,
-  #digitalIdCard .profile-grid,
-  #digitalIdCard .profile-photo-frame,
-  #digitalIdCard .profile-summary,
-  #digitalIdCard .card-title,
-  #digitalIdCard .card-lower-grid,
-  #digitalIdCard .details-list,
-  #digitalIdCard .qr-area,
-  #digitalIdCard .id-footer,
-  #digitalIdCard .info-row,
-  #digitalIdCard .member-photo,
-  #digitalIdCard .member-name,
-  #digitalIdCard .designation,
-  #digitalIdCard .member-id-line { display: revert !important; }
-  header, nav, .topbar, .site-header, .main-nav,
-  .id-actions, #digitalIdSection > h2, .profile-setup-overlay,
-  .save-btn, button { display: none !important; }
-  #digitalIdCard {
-    position: absolute !important;
-    display: flex !important;
-    flex-direction: column !important;
-    left: 50% !important; top: 50% !important;
-    transform: translate(-50%, -50%) !important;
-    transform-origin: center center !important;
-    width: 85mm !important; max-width: 85mm !important;
-    min-width: 85mm !important; height: auto !important;
-    min-height: 0 !important; max-height: none !important;
-    margin: 0 !important; padding: 0 !important;
-    box-sizing: border-box !important; overflow: hidden !important;
-    box-shadow: none !important;
-    break-inside: avoid !important; page-break-inside: avoid !important;
-  }
-  #digitalIdCard .id-header { display: flex !important; }
-  #digitalIdCard .profile-grid { display: grid !important; }
-  #digitalIdCard .id-body { display: block !important; }
-  #digitalIdCard .card-lower-grid { display: grid !important; }
-  #digitalIdCard .details-list { display: block !important; }
-  #digitalIdCard .qr-area { display: flex !important; }
-  #digitalIdCard .id-footer { display: block !important; }
-  #digitalIdCard img { visibility: visible !important; }
-  *, *::before, *::after {
-    -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important;
-  }
-}
-</style>
-
-
 <style id="profile-master-id-card-frame-style">
 #profileMasterIdCardFrame{display:block;width:100%;max-width:100%;border:0;overflow:hidden;background:transparent;margin:0 auto;}
 @media(max-width:600px){#profileMasterIdCardFrame{width:100%;}}
 </style>
 
 <!-- Exact final ID-card header styling copied from Super Admin master -->
-<style id="final-header-logo-and-larger-type-correction">
-/* Keep the original gold logo rim, but remove the unwanted white inner ring. */
-.id-card .id-header > .logo,
-.id-card .id-header .logo{
-  background:transparent!important;
-  padding:0!important;
-  border:5px solid #e7c45e!important;
-  border-radius:50%!important;
-  object-fit:contain!important;
-  object-position:center!important;
-  box-sizing:border-box!important;
-}
-/* Larger, bolder three-line title, centered in the clear space between both logos. */
-.id-card .id-header .committee-title{
-  left:126px!important;right:108px!important;
-  padding:0!important;
-  overflow:hidden!important;
-}
-.id-card .id-header .committee-title .odia{
-  font-size:clamp(17px,2.9vw,24px)!important;
-  font-weight:900!important;line-height:1.22!important;
-}
-.id-card .id-header .committee-title .english{
-  font-size:clamp(15px,2.5vw,21px)!important;
-  font-weight:900!important;line-height:1.18!important;margin-top:5px!important;
-}
-.id-card .id-header .committee-title .location{
-  font-size:clamp(11px,1.8vw,15px)!important;
-  font-weight:800!important;line-height:1.18!important;margin-top:5px!important;
-}
-@media(max-width:540px){
- .id-card .id-header>.logo{left:7px!important;width:56px!important;height:56px!important;padding:0!important;border-width:3px!important;background:transparent!important;}
- .id-card .id-header .committee-title{left:68px!important;right:58px!important;padding:0!important;}
- .id-card .id-header .committee-title .odia{font-size:clamp(12px,3.5vw,16px)!important;}
- .id-card .id-header .committee-title .english{font-size:clamp(11px,3.1vw,15px)!important;margin-top:3px!important;}
- .id-card .id-header .committee-title .location{font-size:clamp(9px,2.5vw,12px)!important;margin-top:3px!important;}
-}
-@media print{
- .id-card .id-header>.logo{padding:0!important;background:transparent!important;border:4px solid #e7c45e!important;}
- .id-card .id-header .committee-title{left:16mm!important;right:14mm!important;}
- .id-card .id-header .committee-title .odia{font-size:4.0mm!important;}
- .id-card .id-header .committee-title .english{font-size:3.5mm!important;}
- .id-card .id-header .committee-title .location{font-size:2.6mm!important;}
-}
-</style>
 </body>
 </html>
