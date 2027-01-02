@@ -1279,7 +1279,13 @@ body > .container { margin-top: 12px !important; }
         </div>
 
         <div class="id-actions">
-          <button class="download-btn" onclick="downloadIdCard()" data-lang-en="⬇️ Download ID Card" data-lang-or="⬇️ ID Card ଡାଉନଲୋଡ୍" data-lang-hi="⬇️ ID Card डाउनलोड">⬇️ Download ID Card</button>
+          <div class="id-download-wrap" style="position:relative;display:inline-flex;flex-direction:column;align-items:center;">
+            <button class="download-btn" type="button" onclick="showIdCardDownloadOptions()" data-lang-en="⬇️ Download ID Card" data-lang-or="⬇️ ID Card ଡାଉନଲୋଡ୍" data-lang-hi="⬇️ ID Card डाउनलोड">⬇️ Download ID Card</button>
+            <div id="idCardDownloadOptions" class="id-download-options" style="display:none;position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);z-index:9999;min-width:190px;padding:8px;background:#fff;border:1px solid #d7dce3;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);">
+              <button type="button" onclick="downloadIdCard('jpg')" style="display:block;width:100%;padding:10px;border:0;border-radius:8px;background:#16833b;color:#fff;font-weight:700;margin-bottom:6px;">⬇️ Download JPG</button>
+              <button type="button" onclick="downloadIdCard('pdf')" style="display:block;width:100%;padding:10px;border:0;border-radius:8px;background:#2457d6;color:#fff;font-weight:700;">⬇️ Download PDF (A4)</button>
+            </div>
+          </div>
           <button class="print-btn" onclick="printIdCard()" data-lang-en="🖨️ Print ID Card" data-lang-or="🖨️ ID Card ପ୍ରିଣ୍ଟ୍" data-lang-hi="🖨️ ID Card प्रिंट">🖨️ Print ID Card</button>
           <button class="public-btn" onclick="viewPublicProfile()" data-lang-en="🔎 View Public Profile" data-lang-or="🔎 ପବ୍ଲିକ୍ ପ୍ରୋଫାଇଲ୍ ଦେଖନ୍ତୁ" data-lang-hi="🔎 सार्वजनिक प्रोफ़ाइल देखें">🔎 View Public Profile</button>
         </div>
@@ -1782,42 +1788,25 @@ async function ensureProfilePdfLibrary(){
   });
 }
 async function getReadyProfileMasterCard(){
-  // Capture an isolated, fixed-width copy of the exact profile card.
-  // This avoids mobile viewport clipping and does not alter the visible card.
-  const sourceCard=document.getElementById('digitalIdCard') || document.querySelector('.id-card-wrapper .id-card');
-  if(!sourceCard) throw new Error('Visible Member ID Card milila. Profile page refresh kari puni chesta karantu.');
-
-  const frame=document.createElement('iframe');
-  frame.setAttribute('aria-hidden','true');
-  frame.style.cssText='position:fixed;left:-12000px;top:0;width:900px;height:1500px;border:0;opacity:1;pointer-events:none;z-index:-1;';
-  document.body.appendChild(frame);
+  // Capture the exact master card already shown in the visible preview iframe.
+  // Do not clone the mobile/profile fallback card or force a different width.
+  let frame=document.getElementById('profileMasterIdCardFrame');
+  if((!frame || !frame.contentDocument?.querySelector('.id-card')) && currentProfile){
+    await renderProfileMasterIdCard(currentProfile);
+    for(let attempt=0;attempt<100;attempt++){
+      frame=document.getElementById('profileMasterIdCardFrame');
+      if(frame?.contentDocument?.querySelector('.id-card'))break;
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+  }
+  if(!frame)throw new Error('Master ID Card preview not ready. Please refresh and try again.');
   const doc=frame.contentDocument;
-  if(!doc) { frame.remove(); throw new Error('ID Card capture frame create hela nahi.'); }
-
-  const base=doc.createElement('base');
-  base.href=window.location.href;
-  doc.head.appendChild(base);
-  document.querySelectorAll('link[rel="stylesheet"],style').forEach(node=>{
-    doc.head.appendChild(node.cloneNode(true));
-  });
-  const captureStyle=doc.createElement('style');
-  captureStyle.textContent=`
-    html,body{width:900px!important;min-width:900px!important;margin:0!important;padding:0!important;overflow:visible!important;background:transparent!important;}
-    body{display:block!important;}
-    #digitalIdCard{box-sizing:border-box!important;width:480px!important;min-width:480px!important;max-width:480px!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0 auto!important;transform:none!important;overflow:hidden!important;}
-    #digitalIdCard .id-header{display:grid!important;grid-template-columns:64px minmax(0,1fr) 58px!important;column-gap:7px!important;align-items:center!important;}
-    #digitalIdCard .committee-title{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;width:auto!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0 3px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;overflow:visible!important;}
-    #digitalIdCard .committee-title .odia,#digitalIdCard .committee-title .english,#digitalIdCard .committee-title .location{display:block!important;width:100%!important;max-width:100%!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;word-break:normal!important;overflow-wrap:anywhere!important;text-align:center!important;}
-    #digitalIdCard *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
-  `;
-  doc.head.appendChild(captureStyle);
-  doc.body.appendChild(sourceCard.cloneNode(true));
-  const card=doc.body.querySelector('#digitalIdCard') || doc.body.querySelector('.id-card');
-  if(!card){frame.remove();throw new Error('ID Card copy create hela nahi.');}
+  const card=doc?.querySelector('.id-card');
+  if(!doc||!card)throw new Error('Master ID Card preview not ready. Please refresh and try again.');
 
   const images=Array.from(card.querySelectorAll('img'));
   await Promise.all(images.map(img=>{
-    if(img.complete && img.naturalWidth>0) return Promise.resolve();
+    if(img.complete&&img.naturalWidth>0)return Promise.resolve();
     return new Promise(resolve=>{
       const done=()=>resolve();
       img.addEventListener('load',done,{once:true});
@@ -1826,9 +1815,9 @@ async function getReadyProfileMasterCard(){
     });
   }));
   try{if(doc.fonts?.ready)await doc.fonts.ready;}catch(e){}
-  await new Promise(resolve=>setTimeout(resolve,120));
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   const rect=card.getBoundingClientRect();
-  if(!rect.width||!rect.height){frame.remove();throw new Error('ID Card display ready heini. Profile page refresh kari puni chesta karantu.');}
+  if(!rect.width||!rect.height)throw new Error('Visible ID Card is not ready. Please refresh and try again.');
   return {frame,card,doc};
 }
 
@@ -1845,30 +1834,24 @@ async function ensureProfileCanvasLibrary(){
 
 async function createProfileIdCardCanvas(){
   const {frame,card,doc}=await getReadyProfileMasterCard();
-  try{
-    await ensureProfileCanvasLibrary();
-    const imgs=Array.from(card.querySelectorAll('img'));
-    await Promise.all(imgs.map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));
-    try{if(doc.fonts?.ready)await doc.fonts.ready;}catch(e){}
-    const rect=card.getBoundingClientRect();
-    const canvas=await window.html2canvas(card,{
-      scale:3,
-      useCORS:true,
-      allowTaint:false,
-      backgroundColor:null,
-      logging:false,
-      width:Math.ceil(rect.width),
-      height:Math.ceil(rect.height),
-      windowWidth:900,
-      windowHeight:1500,
-      scrollX:0,
-      scrollY:0
-    });
-    if(!canvas.width||!canvas.height)throw new Error('ID Card image create hela nahi.');
-    return canvas;
-  }finally{
-    frame.remove();
-  }
+  await ensureProfileCanvasLibrary();
+  try{if(doc.fonts?.ready)await doc.fonts.ready;}catch(e){}
+  const rect=card.getBoundingClientRect();
+  const canvas=await window.html2canvas(card,{
+    scale:3,
+    useCORS:true,
+    allowTaint:false,
+    backgroundColor:null,
+    logging:false,
+    width:Math.ceil(rect.width),
+    height:Math.ceil(rect.height),
+    windowWidth:Math.max(doc.documentElement.clientWidth,Math.ceil(rect.right)),
+    windowHeight:Math.max(doc.documentElement.clientHeight,Math.ceil(rect.bottom)),
+    scrollX:0,
+    scrollY:0
+  });
+  if(!canvas.width||!canvas.height)throw new Error('ID Card image create hela nahi.');
+  return canvas;
 }
 
 async function ensureProfilePdfLibrary(){
@@ -1883,54 +1866,41 @@ async function ensureProfilePdfLibrary(){
 }
 
 function showIdCardDownloadOptions(){
-  if(document.getElementById('idCardDownloadChoice')) return;
-  const overlay=document.createElement('div');
-  overlay.id='idCardDownloadChoice';
-  overlay.style.cssText='position:fixed;inset:0;z-index:999999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.58);';
-  overlay.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Download ID Card" style="width:min(340px,100%);background:#fff;border-radius:16px;padding:22px;box-shadow:0 12px 40px rgba(0,0,0,.3);text-align:center;color:#173d35;font-family:Arial,sans-serif;">
-    <div style="font-size:19px;font-weight:800;margin-bottom:7px;">Download Digital ID Card</div>
-    <div style="font-size:13px;color:#555;margin-bottom:18px;">Choose your preferred file format</div>
-    <button type="button" data-id-format="pdf" style="display:block;width:100%;padding:13px;margin:9px 0;border:0;border-radius:9px;background:#075b4c;color:#fff;font-size:16px;font-weight:700;">Download PDF</button>
-    <button type="button" data-id-format="jpg" style="display:block;width:100%;padding:13px;margin:9px 0;border:1px solid #075b4c;border-radius:9px;background:#fff;color:#075b4c;font-size:16px;font-weight:700;">Download JPG</button>
-    <button type="button" data-id-format="cancel" style="display:block;width:100%;padding:10px;margin-top:5px;border:0;background:transparent;color:#666;font-size:14px;">Cancel</button>
-  </div>`;
-  overlay.addEventListener('click',async event=>{
-    if(event.target===overlay){overlay.remove();return;}
-    const choice=event.target.closest('button[data-id-format]');
-    if(!choice)return;
-    const format=choice.dataset.idFormat;
-    overlay.remove();
-    if(format!=='cancel') await createProfileIdCardDownload(format);
-  });
-  document.body.appendChild(overlay);
+  const menu=document.getElementById('idCardDownloadOptions');
+  if(!menu)return;
+  menu.style.display=menu.style.display==='block'?'none':'block';
 }
 
-async function createProfileIdCardDownload(format){
+async function createProfileIdCardDownload(format='jpg'){
   if(!currentProfile||String(currentProfile.approval_status||'').toLowerCase()!=='approved'||!currentProfile.member_id){
     alert('ID Card download will be available after Admin/Super Admin approval.');return;
   }
   const button=document.querySelector('.id-actions .download-btn');
+  const menu=document.getElementById('idCardDownloadOptions');
   const original=button?.textContent;
   let canvas=null;
   try{
-    if(button){button.disabled=true;button.textContent=format==='jpg'?'Preparing JPG…':'Preparing PDF…';}
+    if(menu)menu.style.display='none';
+    if(button){button.disabled=true;button.textContent=format==='pdf'?'Preparing PDF…':'Preparing JPG…';}
     canvas=await createProfileIdCardCanvas();
     const safeId=String(currentProfile.member_id).replace(/[^a-zA-Z0-9_-]/g,'')||'member';
-    const imageData=canvas.toDataURL('image/png');
-    if(format==='jpg'){
+    if(format==='pdf'){
+      await ensureProfilePdfLibrary();
+      const {jsPDF}=window.jspdf;
+      const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+      // Place the exact captured master-card image at the center of A4.
+      const cardWidth=100;
+      const cardHeight=canvas.height/canvas.width*cardWidth;
+      if(cardHeight>277)throw new Error('ID Card height exceeds printable A4 area.');
+      const x=(210-cardWidth)/2;
+      const y=(297-cardHeight)/2;
+      pdf.addImage(canvas.toDataURL('image/jpeg',0.98),'JPEG',x,y,cardWidth,cardHeight,undefined,'FAST');
+      pdf.save(safeId+'-digital-id-card-A4.pdf');
+    }else{
       const link=document.createElement('a');
       link.download=safeId+'-digital-id-card.jpg';
       link.href=canvas.toDataURL('image/jpeg',0.98);
       document.body.appendChild(link);link.click();link.remove();
-    }else{
-      await ensureProfilePdfLibrary();
-      const PDF=window.jspdf?.jsPDF;
-      if(!PDF)throw new Error('PDF library load hela nahi.');
-      const pageW=85;
-      const pageH=pageW*(canvas.height/canvas.width);
-      const pdf=new PDF({orientation:'portrait',unit:'mm',format:[pageW,pageH],compress:true});
-      pdf.addImage(imageData,'PNG',0,0,pageW,pageH,undefined,'FAST');
-      pdf.save(safeId+'-digital-id-card.pdf');
     }
   }catch(error){
     console.error('ID Card download failed:',error);
@@ -1941,18 +1911,15 @@ async function createProfileIdCardDownload(format){
   }
 }
 
-async function downloadIdCard(){
-  if(!currentProfile||String(currentProfile.approval_status||'').toLowerCase()!=='approved'||!currentProfile.member_id){
-    alert('ID Card download will be available after Admin/Super Admin approval.');return;
-  }
-  showIdCardDownloadOptions();
+async function downloadIdCard(format='jpg'){
+  await createProfileIdCardDownload(format);
 }
 
 async function printIdCard(){
   if(!currentProfile||String(currentProfile.approval_status||'').toLowerCase()!=='approved'||!currentProfile.member_id){
     alert('ID Card print will be available after Admin/Super Admin approval.');return;
   }
-  // Open the print window synchronously so mobile browsers do not block it.
+  // Print the exact same captured card image, centered on one A4 portrait page.
   const printWindow=window.open('','_blank');
   if(!printWindow){alert('Print window blocked. Browser settings re pop-ups allow kari puni chesta karantu.');return;}
   const button=document.querySelector('.id-actions .print-btn');
@@ -1961,7 +1928,7 @@ async function printIdCard(){
   try{
     if(button){button.disabled=true;button.textContent='Preparing Print…';}
     canvas=await createProfileIdCardCanvas();
-    const imageData=canvas.toDataURL('image/png');
+    const imageData=canvas.toDataURL('image/jpeg',0.98);
     const safeId=String(currentProfile.member_id).replace(/[^a-zA-Z0-9_-]/g,'')||'member';
     printWindow.document.open();
     printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safeId} Digital ID Card</title><style>
@@ -1969,11 +1936,11 @@ async function printIdCard(){
       *{box-sizing:border-box}
       html,body{width:210mm;height:297mm;margin:0;padding:0;background:#fff}
       body{display:flex;align-items:center;justify-content:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-      img{display:block;width:85mm;height:auto;max-height:277mm;object-fit:contain;page-break-inside:avoid;break-inside:avoid}
+      img{display:block;width:100mm;height:auto;max-width:100mm;max-height:277mm;object-fit:contain;margin:0;page-break-inside:avoid;break-inside:avoid}
       @media screen{body{background:#e8e8e8}img{box-shadow:0 2px 12px #999}}
     </style></head><body><img id="print-card" src="${imageData}" alt="Digital ID Card"><script>
       const cardImage=document.getElementById('print-card');
-      cardImage.onload=()=>{window.focus();setTimeout(()=>window.print(),250)};
+      cardImage.onload=()=>{window.focus();setTimeout(()=>window.print(),350)};
       cardImage.onerror=()=>alert('Print image load hela nahi.');
     <\/script></body></html>`);
     printWindow.document.close();
