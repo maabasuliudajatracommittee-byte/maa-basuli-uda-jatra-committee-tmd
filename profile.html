@@ -1782,47 +1782,56 @@ async function ensureProfilePdfLibrary(){
   });
 }
 async function getReadyProfileMasterCard(){
-  // Use the visible Profile-page card first. The optional master-preview iframe
-  // can fail to initialize on some mobile browsers even while the original card
-  // is correctly displayed; button actions must not depend on that iframe.
-  let frame=null;
-  let card=null;
-  const previewFrame=document.getElementById('profileMasterIdCardFrame');
-  if(previewFrame){
-    try{
-      const previewCard=previewFrame.contentDocument?.querySelector('.id-card');
-      const previewRect=previewCard?.getBoundingClientRect();
-      if(previewCard && previewRect && previewRect.width>0 && previewRect.height>0){
-        frame=previewFrame;
-        card=previewCard;
-      }
-    }catch(e){ console.warn('Master preview iframe unavailable; using the visible profile card.',e); }
-  }
-  if(!card){
-    card=document.getElementById('digitalIdCard') || document.querySelector('.id-card-wrapper .id-card');
-    const section=document.getElementById('digitalIdSection');
-    const wrapper=document.querySelector('.id-card-wrapper');
-    if(section) section.style.display='block';
-    if(wrapper) wrapper.style.display='flex';
-    if(!card) throw new Error('Visible Member ID Card milila. Profile page refresh kari puni chesta karantu.');
-  }
-  const doc=frame ? frame.contentDocument : document;
-  const imgs=Array.from(card.querySelectorAll('img'));
-  await Promise.all(imgs.map(img=>{
-    if(img.complete) return Promise.resolve();
+  // Capture an isolated, fixed-width copy of the exact profile card.
+  // This avoids mobile viewport clipping and does not alter the visible card.
+  const sourceCard=document.getElementById('digitalIdCard') || document.querySelector('.id-card-wrapper .id-card');
+  if(!sourceCard) throw new Error('Visible Member ID Card milila. Profile page refresh kari puni chesta karantu.');
+
+  const frame=document.createElement('iframe');
+  frame.setAttribute('aria-hidden','true');
+  frame.style.cssText='position:fixed;left:-12000px;top:0;width:900px;height:1500px;border:0;opacity:1;pointer-events:none;z-index:-1;';
+  document.body.appendChild(frame);
+  const doc=frame.contentDocument;
+  if(!doc) { frame.remove(); throw new Error('ID Card capture frame create hela nahi.'); }
+
+  const base=doc.createElement('base');
+  base.href=window.location.href;
+  doc.head.appendChild(base);
+  document.querySelectorAll('link[rel="stylesheet"],style').forEach(node=>{
+    doc.head.appendChild(node.cloneNode(true));
+  });
+  const captureStyle=doc.createElement('style');
+  captureStyle.textContent=`
+    html,body{width:900px!important;min-width:900px!important;margin:0!important;padding:0!important;overflow:visible!important;background:transparent!important;}
+    body{display:block!important;}
+    #digitalIdCard{box-sizing:border-box!important;width:480px!important;min-width:480px!important;max-width:480px!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0 auto!important;transform:none!important;overflow:hidden!important;}
+    #digitalIdCard .id-header{display:grid!important;grid-template-columns:64px minmax(0,1fr) 58px!important;column-gap:7px!important;align-items:center!important;}
+    #digitalIdCard .committee-title{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;width:auto!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0 3px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;overflow:visible!important;}
+    #digitalIdCard .committee-title .odia,#digitalIdCard .committee-title .english,#digitalIdCard .committee-title .location{display:block!important;width:100%!important;max-width:100%!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;word-break:normal!important;overflow-wrap:anywhere!important;text-align:center!important;}
+    #digitalIdCard *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
+  `;
+  doc.head.appendChild(captureStyle);
+  doc.body.appendChild(sourceCard.cloneNode(true));
+  const card=doc.body.querySelector('#digitalIdCard') || doc.body.querySelector('.id-card');
+  if(!card){frame.remove();throw new Error('ID Card copy create hela nahi.');}
+
+  const images=Array.from(card.querySelectorAll('img'));
+  await Promise.all(images.map(img=>{
+    if(img.complete && img.naturalWidth>0) return Promise.resolve();
     return new Promise(resolve=>{
       const done=()=>resolve();
       img.addEventListener('load',done,{once:true});
       img.addEventListener('error',done,{once:true});
-      setTimeout(done,10000);
+      setTimeout(done,12000);
     });
   }));
-  try{ if(doc.fonts?.ready) await doc.fonts.ready; }catch(e){}
-  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  try{if(doc.fonts?.ready)await doc.fonts.ready;}catch(e){}
+  await new Promise(resolve=>setTimeout(resolve,120));
   const rect=card.getBoundingClientRect();
-  if(!rect.width || !rect.height) throw new Error('ID Card display ready heini. Profile page refresh kari puni chesta karantu.');
+  if(!rect.width||!rect.height){frame.remove();throw new Error('ID Card display ready heini. Profile page refresh kari puni chesta karantu.');}
   return {frame,card,doc};
 }
+
 async function ensureProfileCanvasLibrary(){
   if(typeof window.html2canvas==='function') return;
   await new Promise((resolve,reject)=>{
@@ -1833,6 +1842,46 @@ async function ensureProfileCanvasLibrary(){
     document.head.appendChild(script);
   });
 }
+
+async function createProfileIdCardCanvas(){
+  const {frame,card,doc}=await getReadyProfileMasterCard();
+  try{
+    await ensureProfileCanvasLibrary();
+    const imgs=Array.from(card.querySelectorAll('img'));
+    await Promise.all(imgs.map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));
+    try{if(doc.fonts?.ready)await doc.fonts.ready;}catch(e){}
+    const rect=card.getBoundingClientRect();
+    const canvas=await window.html2canvas(card,{
+      scale:3,
+      useCORS:true,
+      allowTaint:false,
+      backgroundColor:null,
+      logging:false,
+      width:Math.ceil(rect.width),
+      height:Math.ceil(rect.height),
+      windowWidth:900,
+      windowHeight:1500,
+      scrollX:0,
+      scrollY:0
+    });
+    if(!canvas.width||!canvas.height)throw new Error('ID Card image create hela nahi.');
+    return canvas;
+  }finally{
+    frame.remove();
+  }
+}
+
+async function ensureProfilePdfLibrary(){
+  if(window.jspdf?.jsPDF)return;
+  await new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+    script.onload=()=>window.jspdf?.jsPDF?resolve():reject(new Error('PDF library load hela nahi.'));
+    script.onerror=()=>reject(new Error('PDF library load hela nahi. Internet connection check karantu.'));
+    document.head.appendChild(script);
+  });
+}
+
 function showIdCardDownloadOptions(){
   if(document.getElementById('idCardDownloadChoice')) return;
   const overlay=document.createElement('div');
@@ -1862,28 +1911,12 @@ async function createProfileIdCardDownload(format){
   }
   const button=document.querySelector('.id-actions .download-btn');
   const original=button?.textContent;
+  let canvas=null;
   try{
     if(button){button.disabled=true;button.textContent=format==='jpg'?'Preparing JPG…':'Preparing PDF…';}
-    const {frame,card,doc}=await getReadyProfileMasterCard();
-    await ensureProfileCanvasLibrary();
-    const images=Array.from(card.querySelectorAll('img'));
-    await Promise.all(images.map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));
-    try{if(doc.fonts?.ready)await doc.fonts.ready;}catch(e){}
-    const rect=card.getBoundingClientRect();
-    const view=frame?.contentWindow||window;
-    const canvas=await window.html2canvas(card,{
-      scale:4,useCORS:true,allowTaint:false,backgroundColor:null,logging:false,
-      x:0,y:0,scrollX:0,scrollY:0,
-      width:Math.ceil(rect.width),height:Math.ceil(rect.height),
-      windowWidth:Math.max(1,doc.documentElement.clientWidth||view.innerWidth||rect.width),
-      windowHeight:Math.max(1,doc.documentElement.scrollHeight||view.innerHeight||rect.height),
-      onclone:(clonedDoc)=>{
-        const clonedCard=clonedDoc.querySelector('.id-card');
-        if(clonedCard){clonedCard.style.transform='none';clonedCard.style.margin='0';}
-      }
-    });
-    if(!canvas.width||!canvas.height)throw new Error('ID Card image create hela nahi.');
+    canvas=await createProfileIdCardCanvas();
     const safeId=String(currentProfile.member_id).replace(/[^a-zA-Z0-9_-]/g,'')||'member';
+    const imageData=canvas.toDataURL('image/png');
     if(format==='jpg'){
       const link=document.createElement('a');
       link.download=safeId+'-digital-id-card.jpg';
@@ -1893,18 +1926,19 @@ async function createProfileIdCardDownload(format){
       await ensureProfilePdfLibrary();
       const PDF=window.jspdf?.jsPDF;
       if(!PDF)throw new Error('PDF library load hela nahi.');
-      const pdf=new PDF({orientation:'portrait',unit:'mm',format:[100,140],compress:true});
-      const pageW=100,pageH=140;
-      const ratio=Math.min(pageW/canvas.width,pageH/canvas.height);
-      const w=canvas.width*ratio,h=canvas.height*ratio;
-      pdf.addImage(canvas.toDataURL('image/png'),'PNG',(pageW-w)/2,(pageH-h)/2,w,h,undefined,'FAST');
+      const pageW=85;
+      const pageH=pageW*(canvas.height/canvas.width);
+      const pdf=new PDF({orientation:'portrait',unit:'mm',format:[pageW,pageH],compress:true});
+      pdf.addImage(imageData,'PNG',0,0,pageW,pageH,undefined,'FAST');
       pdf.save(safeId+'-digital-id-card.pdf');
     }
-    canvas.width=1;canvas.height=1;
   }catch(error){
     console.error('ID Card download failed:',error);
     alert('ID Card '+String(format).toUpperCase()+' download failed: '+(error.message||error));
-  }finally{if(button){button.disabled=false;button.textContent=original||'⬇️ Download ID Card';}}
+  }finally{
+    if(canvas){canvas.width=1;canvas.height=1;}
+    if(button){button.disabled=false;button.textContent=original||'⬇️ Download ID Card';}
+  }
 }
 
 async function downloadIdCard(){
@@ -1918,35 +1952,39 @@ async function printIdCard(){
   if(!currentProfile||String(currentProfile.approval_status||'').toLowerCase()!=='approved'||!currentProfile.member_id){
     alert('ID Card print will be available after Admin/Super Admin approval.');return;
   }
+  // Open the print window synchronously so mobile browsers do not block it.
+  const printWindow=window.open('','_blank');
+  if(!printWindow){alert('Print window blocked. Browser settings re pop-ups allow kari puni chesta karantu.');return;}
   const button=document.querySelector('.id-actions .print-btn');
   const original=button?.textContent;
+  let canvas=null;
   try{
-    if(button){button.disabled=true;button.textContent='Opening Print…';}
-    const {frame,doc}=await getReadyProfileMasterCard();
-    if(!frame||!doc)throw new Error('Master ID Card preview not ready. Please refresh and try again.');
-    let printStyle=doc.getElementById('profile-single-card-print-fix');
-    if(!printStyle){
-      printStyle=doc.createElement('style');
-      printStyle.id='profile-single-card-print-fix';
-      printStyle.textContent=`
-        @media print{
-          @page{size:A4 portrait;margin:0!important}
-          html,body{width:210mm!important;height:297mm!important;min-width:210mm!important;margin:0!important;padding:0!important;overflow:hidden!important;background:#fff!important}
-          .collage-title{display:none!important}
-          main{display:flex!important;align-items:center!important;justify-content:center!important;width:210mm!important;height:297mm!important;min-height:297mm!important;margin:0!important;padding:0!important;overflow:hidden!important}
-          .print-id-page,.pdf-page{display:flex!important;align-items:center!important;justify-content:center!important;width:210mm!important;height:297mm!important;min-height:297mm!important;max-height:297mm!important;margin:0!important;padding:0!important;overflow:hidden!important;break-after:auto!important;page-break-after:auto!important}
-          .id-card{display:flex!important;box-sizing:border-box!important;width:100mm!important;min-width:100mm!important;max-width:100mm!important;height:140mm!important;min-height:140mm!important;max-height:140mm!important;margin:0!important;padding:0!important;transform:none!important;transform-origin:center center!important;overflow:hidden!important;box-shadow:none!important;break-inside:avoid!important;page-break-inside:avoid!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
-          .id-card *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
-        }`;
-      doc.head.appendChild(printStyle);
-    }
-    await new Promise(resolve=>setTimeout(resolve,250));
-    frame.contentWindow.focus();
-    frame.contentWindow.print();
+    if(button){button.disabled=true;button.textContent='Preparing Print…';}
+    canvas=await createProfileIdCardCanvas();
+    const imageData=canvas.toDataURL('image/png');
+    const safeId=String(currentProfile.member_id).replace(/[^a-zA-Z0-9_-]/g,'')||'member';
+    printWindow.document.open();
+    printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safeId} Digital ID Card</title><style>
+      @page{size:A4 portrait;margin:0}
+      *{box-sizing:border-box}
+      html,body{width:210mm;height:297mm;margin:0;padding:0;background:#fff}
+      body{display:flex;align-items:center;justify-content:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      img{display:block;width:85mm;height:auto;max-height:277mm;object-fit:contain;page-break-inside:avoid;break-inside:avoid}
+      @media screen{body{background:#e8e8e8}img{box-shadow:0 2px 12px #999}}
+    </style></head><body><img id="print-card" src="${imageData}" alt="Digital ID Card"><script>
+      const cardImage=document.getElementById('print-card');
+      cardImage.onload=()=>{window.focus();setTimeout(()=>window.print(),250)};
+      cardImage.onerror=()=>alert('Print image load hela nahi.');
+    <\/script></body></html>`);
+    printWindow.document.close();
   }catch(error){
     console.error('ID Card print failed:',error);
+    try{printWindow.close();}catch(e){}
     alert('ID Card print failed: '+(error.message||error));
-  }finally{if(button){button.disabled=false;button.textContent=original||'🖨️ Print ID Card';}}
+  }finally{
+    if(canvas){canvas.width=1;canvas.height=1;}
+    if(button){button.disabled=false;button.textContent=original||'🖨️ Print ID Card';}
+  }
 }
 
 function viewPublicProfile(){
