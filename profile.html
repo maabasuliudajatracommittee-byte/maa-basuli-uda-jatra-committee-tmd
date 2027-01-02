@@ -1990,6 +1990,13 @@ function collageRoleThemeClass(designation){
   if(role.includes('core committee')||role.includes('core member')||role.includes('କୋର କମିଟି')) return 'theme-core-committee';
   return 'theme-member'; // Normal Member gets its own distinct sapphire-blue theme.
 }
+// Safe display-name formatter used by the shared Super Admin master ID-card template.
+// Preserve the member's entered letter case; only trim and normalize extra spaces.
+function formatMemberDisplayName(value){
+  const name=String(value ?? '').replace(/\\s+/g,' ').trim();
+  return name || 'Member';
+}
+
 function collageCardHTML(m, branding){
   const esc=collageEscape;
   const id=m.member_id||'N/A';
