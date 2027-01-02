@@ -1771,19 +1771,56 @@ async function ensureProfilePdfLibrary(){
   });
 }
 async function getReadyProfileMasterCard(){
-  const frame=document.getElementById('profileMasterIdCardFrame');
-  if(!frame)throw new Error('ID Card preview load heini. Page refresh kari puni chesta karantu.');
-  for(let i=0;i<40;i++){
-    const card=frame.contentDocument?.querySelector('.id-card');
-    if(card){
-      const imgs=Array.from(frame.contentDocument.images||[]);
-      await Promise.all(imgs.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.addEventListener('load',resolve,{once:true});img.addEventListener('error',resolve,{once:true});setTimeout(resolve,10000);} )));
-      if(frame.contentDocument.fonts?.ready)await frame.contentDocument.fonts.ready;
-      return {frame,card};
-    }
-    await new Promise(resolve=>setTimeout(resolve,150));
+  // Use the visible Profile-page card first. The optional master-preview iframe
+  // can fail to initialize on some mobile browsers even while the original card
+  // is correctly displayed; button actions must not depend on that iframe.
+  let frame=null;
+  let card=null;
+  const previewFrame=document.getElementById('profileMasterIdCardFrame');
+  if(previewFrame){
+    try{
+      const previewCard=previewFrame.contentDocument?.querySelector('.id-card');
+      const previewRect=previewCard?.getBoundingClientRect();
+      if(previewCard && previewRect && previewRect.width>0 && previewRect.height>0){
+        frame=previewFrame;
+        card=previewCard;
+      }
+    }catch(e){ console.warn('Master preview iframe unavailable; using the visible profile card.',e); }
   }
-  throw new Error('ID Card preview ready heiparila nahi. Page refresh kari puni chesta karantu.');
+  if(!card){
+    card=document.getElementById('digitalIdCard') || document.querySelector('.id-card-wrapper .id-card');
+    const section=document.getElementById('digitalIdSection');
+    const wrapper=document.querySelector('.id-card-wrapper');
+    if(section) section.style.display='block';
+    if(wrapper) wrapper.style.display='flex';
+    if(!card) throw new Error('Visible Member ID Card milila. Profile page refresh kari puni chesta karantu.');
+  }
+  const doc=frame ? frame.contentDocument : document;
+  const imgs=Array.from(card.querySelectorAll('img'));
+  await Promise.all(imgs.map(img=>{
+    if(img.complete) return Promise.resolve();
+    return new Promise(resolve=>{
+      const done=()=>resolve();
+      img.addEventListener('load',done,{once:true});
+      img.addEventListener('error',done,{once:true});
+      setTimeout(done,10000);
+    });
+  }));
+  try{ if(doc.fonts?.ready) await doc.fonts.ready; }catch(e){}
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const rect=card.getBoundingClientRect();
+  if(!rect.width || !rect.height) throw new Error('ID Card display ready heini. Profile page refresh kari puni chesta karantu.');
+  return {frame,card,doc};
+}
+async function ensureProfileCanvasLibrary(){
+  if(typeof window.html2canvas==='function') return;
+  await new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+    script.onload=()=>typeof window.html2canvas==='function'?resolve():reject(new Error('Card image library load hela nahi.'));
+    script.onerror=()=>reject(new Error('Card image library load hela nahi. Internet connection check karantu.'));
+    document.head.appendChild(script);
+  });
 }
 async function downloadIdCard(){
   if(!currentProfile||String(currentProfile.approval_status||'').toLowerCase()!=='approved'||!currentProfile.member_id){
@@ -1794,7 +1831,7 @@ async function downloadIdCard(){
   try{
     if(button){button.disabled=true;button.textContent='Preparing PDF…';}
     const {card}=await getReadyProfileMasterCard();
-    if(!window.html2canvas)throw new Error('Card image library load heini. Internet connection check karantu.');
+    await ensureProfileCanvasLibrary();
     await ensureProfilePdfLibrary();
     const rect=card.getBoundingClientRect();
     const canvas=await window.html2canvas(card,{
@@ -1803,7 +1840,9 @@ async function downloadIdCard(){
       windowWidth:Math.max(document.documentElement.clientWidth,Math.ceil(rect.right)),
       windowHeight:Math.max(document.documentElement.clientHeight,Math.ceil(rect.bottom))
     });
-    const PDF=window.jspdf.jsPDF;
+    if(!canvas.width||!canvas.height) throw new Error('ID Card image create hela nahi.');
+    const PDF=window.jspdf?.jsPDF;
+    if(!PDF) throw new Error('PDF library load hela nahi.');
     const pdf=new PDF({orientation:'portrait',unit:'mm',format:[100,140],compress:true});
     const ratio=Math.min(100/canvas.width,140/canvas.height);
     const w=canvas.width*ratio,h=canvas.height*ratio;
@@ -1823,9 +1862,11 @@ async function printIdCard(){
   const original=button?.textContent;
   try{
     if(button){button.disabled=true;button.textContent='Opening Print…';}
-    const {frame}=await getReadyProfileMasterCard();
-    frame.contentWindow.focus();
-    frame.contentWindow.print();
+    await getReadyProfileMasterCard();
+    // The page already contains dedicated print CSS that hides everything
+    // except #digitalIdCard, so print the visible card without the broken iframe.
+    window.focus();
+    window.print();
   }catch(error){
     console.error('ID Card print failed:',error);
     alert('ID Card print failed: '+(error.message||error));
@@ -2967,7 +3008,51 @@ body{display:block!important;overflow-x:hidden!important;}
   .id-card .id-header .committee-title .location{font-size:1.9mm!important;line-height:1.1!important;margin-top:.7mm!important;}
 }
 </style>
-</head><body><h2 class="collage-title">${collageEscape(title)} — ${list.length} Members</h2><main>${cards}</main>${forPrint?`<script>window.addEventListener('load',()=>{const imgs=[...document.images];Promise.all(imgs.map(i=>i.complete?Promise.resolve():new Promise(r=>{i.onload=r;i.onerror=r}))).then(()=>setTimeout(()=>window.print(),1000));});<\/script>`:''}</body></html>`;
+</head><body><h2 class="collage-title">${collageEscape(title)} — ${list.length} Members</h2><main>${cards}</main>${forPrint?`<script>window.addEventListener('load',()=>{const imgs=[...document.images];Promise.all(imgs.map(i=>i.complete?Promise.resolve():new Promise(r=>{i.onload=r;i.onerror=r}))).then(()=>setTimeout(()=>window.print(),1000));});<\/script>`:''}
+<style id="profile-final-member-id-fit-fix">
+/* Keep the complete Member ID visible without changing the ID card size/design. */
+#digitalIdCard .member-id-line,
+.id-card .member-id-line{
+  display:grid!important;
+  grid-template-columns:max-content minmax(0,1fr)!important;
+  align-items:center!important;
+  justify-content:stretch!important;
+  gap:5px!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  overflow:visible!important;
+  box-sizing:border-box!important;
+}
+#digitalIdCard #cardMemberId,
+#digitalIdCard .member-id-badge,
+.id-card .member-id-badge{
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  padding:4px 5px!important;
+  margin:0!important;
+  font-size:clamp(11px,3.2vw,16px)!important;
+  line-height:1.15!important;
+  letter-spacing:0!important;
+  white-space:nowrap!important;
+  text-align:center!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+  flex:1 1 auto!important;
+}
+@media(max-width:540px){
+  #digitalIdCard .member-id-line,
+  .id-card .member-id-line{gap:4px!important;padding-left:5px!important;padding-right:5px!important;}
+  #digitalIdCard #cardMemberId,
+  #digitalIdCard .member-id-badge,
+  .id-card .member-id-badge{font-size:clamp(10px,3vw,14px)!important;padding:4px 3px!important;}
+}
+</style>
+
+</body></html>`;
 }
 async function generateLatest20MemberCollage(){
   document.getElementById("memberCollageOptions")?.remove();
@@ -3072,7 +3157,95 @@ async function generateAllMembersCollagePDF(){
       });
       <\/script>`;
     win.document.open();
-    win.document.write(doc.replace('</body>',pdfScript+'</body>'));
+    win.document.write(doc.replace('
+<style id="profile-final-member-id-fit-fix">
+/* Keep the complete Member ID visible without changing the ID card size/design. */
+#digitalIdCard .member-id-line,
+.id-card .member-id-line{
+  display:grid!important;
+  grid-template-columns:max-content minmax(0,1fr)!important;
+  align-items:center!important;
+  justify-content:stretch!important;
+  gap:5px!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  overflow:visible!important;
+  box-sizing:border-box!important;
+}
+#digitalIdCard #cardMemberId,
+#digitalIdCard .member-id-badge,
+.id-card .member-id-badge{
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  padding:4px 5px!important;
+  margin:0!important;
+  font-size:clamp(11px,3.2vw,16px)!important;
+  line-height:1.15!important;
+  letter-spacing:0!important;
+  white-space:nowrap!important;
+  text-align:center!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+  flex:1 1 auto!important;
+}
+@media(max-width:540px){
+  #digitalIdCard .member-id-line,
+  .id-card .member-id-line{gap:4px!important;padding-left:5px!important;padding-right:5px!important;}
+  #digitalIdCard #cardMemberId,
+  #digitalIdCard .member-id-badge,
+  .id-card .member-id-badge{font-size:clamp(10px,3vw,14px)!important;padding:4px 3px!important;}
+}
+</style>
+
+</body>',pdfScript+'
+<style id="profile-final-member-id-fit-fix">
+/* Keep the complete Member ID visible without changing the ID card size/design. */
+#digitalIdCard .member-id-line,
+.id-card .member-id-line{
+  display:grid!important;
+  grid-template-columns:max-content minmax(0,1fr)!important;
+  align-items:center!important;
+  justify-content:stretch!important;
+  gap:5px!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  overflow:visible!important;
+  box-sizing:border-box!important;
+}
+#digitalIdCard #cardMemberId,
+#digitalIdCard .member-id-badge,
+.id-card .member-id-badge{
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  padding:4px 5px!important;
+  margin:0!important;
+  font-size:clamp(11px,3.2vw,16px)!important;
+  line-height:1.15!important;
+  letter-spacing:0!important;
+  white-space:nowrap!important;
+  text-align:center!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+  flex:1 1 auto!important;
+}
+@media(max-width:540px){
+  #digitalIdCard .member-id-line,
+  .id-card .member-id-line{gap:4px!important;padding-left:5px!important;padding-right:5px!important;}
+  #digitalIdCard #cardMemberId,
+  #digitalIdCard .member-id-badge,
+  .id-card .member-id-badge{font-size:clamp(10px,3vw,14px)!important;padding:4px 3px!important;}
+}
+</style>
+
+</body>'));
     win.document.close();
   }catch(e){alert("PDF download failed: "+(e.message||e));}
 }
@@ -3312,7 +3485,95 @@ async function downloadAllPublicRepresentativeCardsPDF(){
         }catch(e){console.error('Public Representative PDF error:',e);if(status)status.textContent='PDF failed: '+(e.message||e);}
       });
       <\/script>`;
-    win.document.open();win.document.write(doc.replace('</body>',pdfScript+'</body>'));win.document.close();
+    win.document.open();win.document.write(doc.replace('
+<style id="profile-final-member-id-fit-fix">
+/* Keep the complete Member ID visible without changing the ID card size/design. */
+#digitalIdCard .member-id-line,
+.id-card .member-id-line{
+  display:grid!important;
+  grid-template-columns:max-content minmax(0,1fr)!important;
+  align-items:center!important;
+  justify-content:stretch!important;
+  gap:5px!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  overflow:visible!important;
+  box-sizing:border-box!important;
+}
+#digitalIdCard #cardMemberId,
+#digitalIdCard .member-id-badge,
+.id-card .member-id-badge{
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  padding:4px 5px!important;
+  margin:0!important;
+  font-size:clamp(11px,3.2vw,16px)!important;
+  line-height:1.15!important;
+  letter-spacing:0!important;
+  white-space:nowrap!important;
+  text-align:center!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+  flex:1 1 auto!important;
+}
+@media(max-width:540px){
+  #digitalIdCard .member-id-line,
+  .id-card .member-id-line{gap:4px!important;padding-left:5px!important;padding-right:5px!important;}
+  #digitalIdCard #cardMemberId,
+  #digitalIdCard .member-id-badge,
+  .id-card .member-id-badge{font-size:clamp(10px,3vw,14px)!important;padding:4px 3px!important;}
+}
+</style>
+
+</body>',pdfScript+'
+<style id="profile-final-member-id-fit-fix">
+/* Keep the complete Member ID visible without changing the ID card size/design. */
+#digitalIdCard .member-id-line,
+.id-card .member-id-line{
+  display:grid!important;
+  grid-template-columns:max-content minmax(0,1fr)!important;
+  align-items:center!important;
+  justify-content:stretch!important;
+  gap:5px!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  overflow:visible!important;
+  box-sizing:border-box!important;
+}
+#digitalIdCard #cardMemberId,
+#digitalIdCard .member-id-badge,
+.id-card .member-id-badge{
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  padding:4px 5px!important;
+  margin:0!important;
+  font-size:clamp(11px,3.2vw,16px)!important;
+  line-height:1.15!important;
+  letter-spacing:0!important;
+  white-space:nowrap!important;
+  text-align:center!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+  flex:1 1 auto!important;
+}
+@media(max-width:540px){
+  #digitalIdCard .member-id-line,
+  .id-card .member-id-line{gap:4px!important;padding-left:5px!important;padding-right:5px!important;}
+  #digitalIdCard #cardMemberId,
+  #digitalIdCard .member-id-badge,
+  .id-card .member-id-badge{font-size:clamp(10px,3vw,14px)!important;padding:4px 3px!important;}
+}
+</style>
+
+</body>'));win.document.close();
   }catch(e){alert("Public Representative PDF failed: "+(e.message||e));}
 }
 
@@ -3515,5 +3776,49 @@ loadSession();
 </style>
 
 <!-- Exact final ID-card header styling copied from Super Admin master -->
+
+<style id="profile-final-member-id-fit-fix">
+/* Keep the complete Member ID visible without changing the ID card size/design. */
+#digitalIdCard .member-id-line,
+.id-card .member-id-line{
+  display:grid!important;
+  grid-template-columns:max-content minmax(0,1fr)!important;
+  align-items:center!important;
+  justify-content:stretch!important;
+  gap:5px!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  overflow:visible!important;
+  box-sizing:border-box!important;
+}
+#digitalIdCard #cardMemberId,
+#digitalIdCard .member-id-badge,
+.id-card .member-id-badge{
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  padding:4px 5px!important;
+  margin:0!important;
+  font-size:clamp(11px,3.2vw,16px)!important;
+  line-height:1.15!important;
+  letter-spacing:0!important;
+  white-space:nowrap!important;
+  text-align:center!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+  flex:1 1 auto!important;
+}
+@media(max-width:540px){
+  #digitalIdCard .member-id-line,
+  .id-card .member-id-line{gap:4px!important;padding-left:5px!important;padding-right:5px!important;}
+  #digitalIdCard #cardMemberId,
+  #digitalIdCard .member-id-badge,
+  .id-card .member-id-badge{font-size:clamp(10px,3vw,14px)!important;padding:4px 3px!important;}
+}
+</style>
+
 </body>
 </html>
