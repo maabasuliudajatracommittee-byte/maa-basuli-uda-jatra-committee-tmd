@@ -1304,51 +1304,62 @@ function showMessage(text,type="success"){
   setTimeout(()=>{box.style.display="none"},5000);
 }
 
+function withProfileTimeout(promise, milliseconds, label){
+  let timer;
+  return Promise.race([
+    Promise.resolve(promise),
+    new Promise((_, reject)=>{ timer=setTimeout(()=>reject(new Error(label+" timed out. Check internet/Supabase connection and refresh.")),milliseconds); })
+  ]).finally(()=>clearTimeout(timer));
+}
+
+function withProfileTimeout(promise, milliseconds, label){
+  let timer;
+  return Promise.race([
+    Promise.resolve(promise),
+    new Promise((_, reject)=>{timer=setTimeout(()=>reject(new Error(label+" timed out. Check internet/Supabase connection and refresh.")),milliseconds);})
+  ]).finally(()=>clearTimeout(timer));
+}
+
 async function loadSession(){
-  const {data,error}=await supabaseClient.auth.getSession();
-  if(error||!data.session){
-    window.location.href="auth.html";
-    return;
+  const loading=document.getElementById("loading");
+  try{
+    if(!window.supabase || !supabaseClient?.auth) throw new Error("Supabase client did not load. Check internet connection and refresh.");
+    if(loading){loading.style.display="block";loading.textContent="Checking login session...";}
+    const result=await withProfileTimeout(supabaseClient.auth.getSession(),15000,"Login session check");
+    const {data,error}=result||{};
+    if(error) throw error;
+    if(!data?.session){window.location.replace("auth.html");return;}
+    currentUser=data.session.user;
+    await loadProfile();
+  }catch(error){
+    console.error("Member profile session load failed:",error);
+    if(loading){loading.style.display="block";loading.textContent="Profile load failed: "+(error.message||error)+" Please refresh the page. You can also use Logout.";}
   }
-  currentUser=data.session.user;
-  await loadProfile();
 }
 
 async function loadProfile(){
-  const {data,error}=await supabaseClient
-    .from("member_profiles")
-    .select("*")
-    .eq("id",currentUser.id)
-    .maybeSingle();
-
-  if(error){
-    document.getElementById("loading").textContent="Profile load failed: "+error.message;
-    return;
+  const loading=document.getElementById("loading");
+  try{
+    if(!currentUser) throw new Error("Login session not found. Please login again.");
+    if(loading){loading.style.display="block";loading.textContent="Loading profile...";}
+    const result=await withProfileTimeout(supabaseClient.from("member_profiles").select("*").eq("id",currentUser.id).maybeSingle(),20000,"Member profile request");
+    const {data,error}=result||{};
+    if(error) throw error;
+    if(!data){
+      const created=await withProfileTimeout(supabaseClient.from("member_profiles").insert({id:currentUser.id,full_name:"",email:currentUser.email,approval_status:"profile_incomplete",member_id:null,member_status:"inactive"}),20000,"Create member profile");
+      if(created?.error) throw created.error;
+      const retry=await withProfileTimeout(supabaseClient.from("member_profiles").select("*").eq("id",currentUser.id).maybeSingle(),20000,"Reload member profile");
+      if(retry?.error) throw retry.error;
+      if(!retry?.data) throw new Error("Member profile record could not be created. Contact Super Admin.");
+      currentProfile=retry.data;
+    }else currentProfile=data;
+    populateProfile(currentProfile);
+    if(loading) loading.style.display="none";
+    document.getElementById("profileContent").style.display="block";
+  }catch(error){
+    console.error("Member profile load failed:",error);
+    if(loading){loading.style.display="block";loading.textContent="Profile load failed: "+(error.message||error)+" Please refresh the page. If it continues, contact Super Admin.";}
   }
-
-  if(!data){
-    const {error:createError}=await supabaseClient
-      .from("member_profiles")
-      .insert({
-        id:currentUser.id,
-        full_name:"",
-        email:currentUser.email,
-        approval_status:"profile_incomplete",
-        member_id:null,
-        member_status:"inactive"
-      });
-
-    if(createError){
-      document.getElementById("loading").textContent="Profile create failed: "+createError.message;
-      return;
-    }
-    return loadProfile();
-  }
-
-  currentProfile=data;
-  populateProfile(data);
-  document.getElementById("loading").style.display="none";
-  document.getElementById("profileContent").style.display="block";
 }
 
 // Odisha LGD village directory. Keep the existing Supabase `village` column;
@@ -3157,95 +3168,7 @@ async function generateAllMembersCollagePDF(){
       });
       <\/script>`;
     win.document.open();
-    win.document.write(doc.replace('
-<style id="profile-final-member-id-fit-fix">
-/* Keep the complete Member ID visible without changing the ID card size/design. */
-#digitalIdCard .member-id-line,
-.id-card .member-id-line{
-  display:grid!important;
-  grid-template-columns:max-content minmax(0,1fr)!important;
-  align-items:center!important;
-  justify-content:stretch!important;
-  gap:5px!important;
-  width:100%!important;
-  min-width:0!important;
-  max-width:100%!important;
-  overflow:visible!important;
-  box-sizing:border-box!important;
-}
-#digitalIdCard #cardMemberId,
-#digitalIdCard .member-id-badge,
-.id-card .member-id-badge{
-  display:block!important;
-  box-sizing:border-box!important;
-  width:100%!important;
-  min-width:0!important;
-  max-width:100%!important;
-  padding:4px 5px!important;
-  margin:0!important;
-  font-size:clamp(11px,3.2vw,16px)!important;
-  line-height:1.15!important;
-  letter-spacing:0!important;
-  white-space:nowrap!important;
-  text-align:center!important;
-  overflow:visible!important;
-  text-overflow:clip!important;
-  flex:1 1 auto!important;
-}
-@media(max-width:540px){
-  #digitalIdCard .member-id-line,
-  .id-card .member-id-line{gap:4px!important;padding-left:5px!important;padding-right:5px!important;}
-  #digitalIdCard #cardMemberId,
-  #digitalIdCard .member-id-badge,
-  .id-card .member-id-badge{font-size:clamp(10px,3vw,14px)!important;padding:4px 3px!important;}
-}
-</style>
-
-</body>',pdfScript+'
-<style id="profile-final-member-id-fit-fix">
-/* Keep the complete Member ID visible without changing the ID card size/design. */
-#digitalIdCard .member-id-line,
-.id-card .member-id-line{
-  display:grid!important;
-  grid-template-columns:max-content minmax(0,1fr)!important;
-  align-items:center!important;
-  justify-content:stretch!important;
-  gap:5px!important;
-  width:100%!important;
-  min-width:0!important;
-  max-width:100%!important;
-  overflow:visible!important;
-  box-sizing:border-box!important;
-}
-#digitalIdCard #cardMemberId,
-#digitalIdCard .member-id-badge,
-.id-card .member-id-badge{
-  display:block!important;
-  box-sizing:border-box!important;
-  width:100%!important;
-  min-width:0!important;
-  max-width:100%!important;
-  padding:4px 5px!important;
-  margin:0!important;
-  font-size:clamp(11px,3.2vw,16px)!important;
-  line-height:1.15!important;
-  letter-spacing:0!important;
-  white-space:nowrap!important;
-  text-align:center!important;
-  overflow:visible!important;
-  text-overflow:clip!important;
-  flex:1 1 auto!important;
-}
-@media(max-width:540px){
-  #digitalIdCard .member-id-line,
-  .id-card .member-id-line{gap:4px!important;padding-left:5px!important;padding-right:5px!important;}
-  #digitalIdCard #cardMemberId,
-  #digitalIdCard .member-id-badge,
-  .id-card .member-id-badge{font-size:clamp(10px,3vw,14px)!important;padding:4px 3px!important;}
-}
-</style>
-
-</body>'));
+    win.document.write(doc.replace('</body>',pdfScript+'</body>'));
     win.document.close();
   }catch(e){alert("PDF download failed: "+(e.message||e));}
 }
@@ -3485,95 +3408,7 @@ async function downloadAllPublicRepresentativeCardsPDF(){
         }catch(e){console.error('Public Representative PDF error:',e);if(status)status.textContent='PDF failed: '+(e.message||e);}
       });
       <\/script>`;
-    win.document.open();win.document.write(doc.replace('
-<style id="profile-final-member-id-fit-fix">
-/* Keep the complete Member ID visible without changing the ID card size/design. */
-#digitalIdCard .member-id-line,
-.id-card .member-id-line{
-  display:grid!important;
-  grid-template-columns:max-content minmax(0,1fr)!important;
-  align-items:center!important;
-  justify-content:stretch!important;
-  gap:5px!important;
-  width:100%!important;
-  min-width:0!important;
-  max-width:100%!important;
-  overflow:visible!important;
-  box-sizing:border-box!important;
-}
-#digitalIdCard #cardMemberId,
-#digitalIdCard .member-id-badge,
-.id-card .member-id-badge{
-  display:block!important;
-  box-sizing:border-box!important;
-  width:100%!important;
-  min-width:0!important;
-  max-width:100%!important;
-  padding:4px 5px!important;
-  margin:0!important;
-  font-size:clamp(11px,3.2vw,16px)!important;
-  line-height:1.15!important;
-  letter-spacing:0!important;
-  white-space:nowrap!important;
-  text-align:center!important;
-  overflow:visible!important;
-  text-overflow:clip!important;
-  flex:1 1 auto!important;
-}
-@media(max-width:540px){
-  #digitalIdCard .member-id-line,
-  .id-card .member-id-line{gap:4px!important;padding-left:5px!important;padding-right:5px!important;}
-  #digitalIdCard #cardMemberId,
-  #digitalIdCard .member-id-badge,
-  .id-card .member-id-badge{font-size:clamp(10px,3vw,14px)!important;padding:4px 3px!important;}
-}
-</style>
-
-</body>',pdfScript+'
-<style id="profile-final-member-id-fit-fix">
-/* Keep the complete Member ID visible without changing the ID card size/design. */
-#digitalIdCard .member-id-line,
-.id-card .member-id-line{
-  display:grid!important;
-  grid-template-columns:max-content minmax(0,1fr)!important;
-  align-items:center!important;
-  justify-content:stretch!important;
-  gap:5px!important;
-  width:100%!important;
-  min-width:0!important;
-  max-width:100%!important;
-  overflow:visible!important;
-  box-sizing:border-box!important;
-}
-#digitalIdCard #cardMemberId,
-#digitalIdCard .member-id-badge,
-.id-card .member-id-badge{
-  display:block!important;
-  box-sizing:border-box!important;
-  width:100%!important;
-  min-width:0!important;
-  max-width:100%!important;
-  padding:4px 5px!important;
-  margin:0!important;
-  font-size:clamp(11px,3.2vw,16px)!important;
-  line-height:1.15!important;
-  letter-spacing:0!important;
-  white-space:nowrap!important;
-  text-align:center!important;
-  overflow:visible!important;
-  text-overflow:clip!important;
-  flex:1 1 auto!important;
-}
-@media(max-width:540px){
-  #digitalIdCard .member-id-line,
-  .id-card .member-id-line{gap:4px!important;padding-left:5px!important;padding-right:5px!important;}
-  #digitalIdCard #cardMemberId,
-  #digitalIdCard .member-id-badge,
-  .id-card .member-id-badge{font-size:clamp(10px,3vw,14px)!important;padding:4px 3px!important;}
-}
-</style>
-
-</body>'));win.document.close();
+    win.document.open();win.document.write(doc.replace('</body>',pdfScript+'</body>'));win.document.close();
   }catch(e){alert("Public Representative PDF failed: "+(e.message||e));}
 }
 
@@ -3721,11 +3556,20 @@ async function saveSponsorshipSettings(){
   setSponsorshipStatus("Success! Sponsorship settings Supabase re save hela.");
 }
 async function logout(){
-  await supabaseClient.auth.signOut();
-  window.location.href="index.html";
+  const button=document.querySelector("button.logout");
+  if(button){button.disabled=true;button.textContent="Logging out...";}
+  try{
+    // Clear this browser's Supabase session; do not let a slow request block logout.
+    await withProfileTimeout(supabaseClient.auth.signOut({scope:"local"}),2500,"Logout request");
+  }catch(error){console.warn("Supabase local sign-out did not finish before redirect:",error);}
+  finally{window.location.replace("auth.html?logged_out=1");}
 }
 
-loadSession();
+loadSession().catch(error=>{
+  console.error("Unexpected profile startup error:",error);
+  const loading=document.getElementById("loading");
+  if(loading){loading.style.display="block";loading.textContent="Profile could not start: "+(error.message||error)+". Please refresh or use Logout.";}
+});
 </script>
 
 <script>
