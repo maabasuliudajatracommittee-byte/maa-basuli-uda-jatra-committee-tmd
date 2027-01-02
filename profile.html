@@ -1577,55 +1577,79 @@ function updateIdCard(p,photo){
 
 async function renderProfileMasterIdCard(profile){
   const wrapper=document.querySelector('.id-card-wrapper');
+  const nativeCard=document.getElementById('digitalIdCard');
   if(!wrapper)throw new Error('ID Card preview container not found.');
-  wrapper.style.display='none';
+
+  // Keep the original card visible until the master preview has loaded fully.
+  wrapper.style.display='flex';
+  wrapper.style.width='100%';
+  wrapper.style.justifyContent='center';
+  if(nativeCard)nativeCard.style.display='';
+
   let frame=document.getElementById('profileMasterIdCardFrame');
   if(!frame){
     frame=document.createElement('iframe');
     frame.id='profileMasterIdCardFrame';
     frame.title='Official Member ID Card';
     frame.setAttribute('scrolling','no');
-    frame.style.cssText='display:block;width:100%;max-width:760px;height:900px;border:0;background:transparent;overflow:hidden;margin:0 auto;';
-    wrapper.parentNode.insertBefore(frame,wrapper.nextSibling);
+    frame.style.cssText='display:block;width:100%;max-width:760px;height:900px;flex:0 1 760px;border:0;background:transparent;overflow:hidden;margin:0 auto;';
+    wrapper.appendChild(frame);
+  }else{
+    frame.style.display='block';
+    frame.style.width='100%';
+    frame.style.maxWidth='760px';
+    frame.style.flex='0 1 760px';
   }
-  const branding=await getCollageBranding();
-  const previewDoc=profileMasterCardDocument([{...profile,village:getVillageName(profile.village)}],branding,'Maa Basuli — Member ID Card',false);
-  const previewFix=`<style id="profile-master-preview-fit">
-    html,body{margin:0!important;padding:0!important;min-height:0!important;height:auto!important;background:transparent!important;overflow:hidden!important}
-    .collage-title{display:none!important}
-    main{margin:0!important;padding:0!important;width:100%!important;min-height:0!important}
-    .print-id-page{width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;padding:0!important;margin:0 auto!important;overflow:visible!important;break-after:auto!important;page-break-after:auto!important}
-    .id-card .member-id-line{display:grid!important;grid-template-columns:max-content minmax(0,1fr)!important;align-items:center!important;gap:5px!important;width:100%!important;min-width:0!important;overflow:visible!important;padding:5px 6px!important;}
-    .id-card .member-id-line>span:first-child{font-size:11px!important;white-space:nowrap!important;}
-    .id-card .member-id-badge{display:flex!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;padding:4px 5px!important;font-size:clamp(12px,3.4vw,16px)!important;letter-spacing:0!important;line-height:1.1!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;}
-    .id-card.theme-core-committee .member-id-badge{font-size:clamp(12px,3.4vw,16px)!important;letter-spacing:0!important;}
-  </style>`;
-  const loaded=new Promise((resolve,reject)=>{
-    const timer=setTimeout(()=>reject(new Error('ID Card preview load timeout. Please check internet and refresh.')),20000);
-    frame.onload=()=>{clearTimeout(timer);resolve();};
-    frame.onerror=()=>{clearTimeout(timer);reject(new Error('ID Card preview could not be loaded.'));};
-  });
-  frame.srcdoc=previewDoc.replace('</head>',previewFix+'</head>');
-  await loaded;
-  const doc=frame.contentDocument;
-  const card=doc?.querySelector('.id-card');
-  if(!doc||!card)throw new Error('Master ID Card was not created in the preview.');
-  const images=Array.from(card.querySelectorAll('img'));
-  await Promise.all(images.map(img=>{
-    if(img.complete&&img.naturalWidth>0)return Promise.resolve();
-    return new Promise(resolve=>{
-      const done=()=>resolve();
-      img.addEventListener('load',done,{once:true});
-      img.addEventListener('error',done,{once:true});
-      setTimeout(done,15000);
+
+  try{
+    const branding=await getCollageBranding();
+    const previewDoc=profileMasterCardDocument([{...profile,village:getVillageName(profile.village)}],branding,'Maa Basuli — Member ID Card',false);
+    const previewFix=`<style id="profile-master-preview-fit">
+      html,body{margin:0!important;padding:0!important;min-height:0!important;height:auto!important;background:transparent!important;overflow:hidden!important}
+      .collage-title{display:none!important}
+      main{margin:0!important;padding:0!important;width:100%!important;min-height:0!important}
+      .print-id-page{width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;padding:0!important;margin:0 auto!important;overflow:visible!important;break-after:auto!important;page-break-after:auto!important}
+      .id-card{width:720px!important;max-width:100%!important;margin:0 auto!important}
+      .id-card .member-id-line{display:grid!important;grid-template-columns:max-content minmax(0,1fr)!important;align-items:center!important;gap:5px!important;width:100%!important;min-width:0!important;overflow:visible!important;padding:5px 6px!important}
+      .id-card .member-id-line>span:first-child{font-size:11px!important;white-space:nowrap!important}
+      .id-card .member-id-badge{display:flex!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;padding:4px 5px!important;font-size:clamp(12px,3.4vw,16px)!important;letter-spacing:0!important;line-height:1.1!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important}
+      .id-card.theme-core-committee .member-id-badge{font-size:clamp(12px,3.4vw,16px)!important;letter-spacing:0!important}
+    </style>`;
+    const loaded=new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(new Error('ID Card preview load timeout.')),20000);
+      frame.onload=()=>{clearTimeout(timer);resolve();};
+      frame.onerror=()=>{clearTimeout(timer);reject(new Error('ID Card preview could not be loaded.'));};
     });
-  }));
-  try{if(doc.fonts?.ready)await doc.fonts.ready;}catch(e){}
-  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-  const cardHeight=Math.ceil(card.getBoundingClientRect().height||card.offsetHeight||0);
-  if(!cardHeight)throw new Error('Master ID Card has no visible dimensions.');
-  frame.style.height=Math.max(cardHeight+12,320)+'px';
-  return {frame,card,doc};
+    frame.srcdoc=previewDoc.replace('</head>',previewFix+'</head>');
+    await loaded;
+    const doc=frame.contentDocument;
+    const card=doc?.querySelector('.id-card');
+    if(!doc||!card)throw new Error('Master ID Card was not created in the preview.');
+    const images=Array.from(card.querySelectorAll('img'));
+    await Promise.all(images.map(img=>{
+      if(img.complete&&img.naturalWidth>0)return Promise.resolve();
+      return new Promise(resolve=>{
+        const done=()=>resolve();
+        img.addEventListener('load',done,{once:true});
+        img.addEventListener('error',done,{once:true});
+        setTimeout(done,15000);
+      });
+    }));
+    try{if(doc.fonts?.ready)await doc.fonts.ready;}catch(e){}
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const cardHeight=Math.ceil(card.getBoundingClientRect().height||card.offsetHeight||0);
+    if(!cardHeight)throw new Error('Master ID Card has no visible dimensions.');
+    frame.style.height=Math.max(cardHeight+12,320)+'px';
+    // Switch to the master design only after it is confirmed ready.
+    if(nativeCard)nativeCard.style.display='none';
+    return {frame,card,doc};
+  }catch(error){
+    console.error('Master ID Card preview failed:',error);
+    frame.style.display='none';
+    if(nativeCard)nativeCard.style.display='';
+    wrapper.style.display='flex';
+    return null;
+  }
 }
 
 async function saveProfile(){
@@ -1798,6 +1822,7 @@ async function getReadyProfileMasterCard(){
   if(!card){
     if(!currentProfile)throw new Error('Member profile is still loading. Please wait and try again.');
     const ready=await renderProfileMasterIdCard(currentProfile);
+    if(!ready)throw new Error('Master ID Card preview failed to load. The on-page card has been restored; refresh and try again.');
     frame=ready.frame;doc=ready.doc;card=ready.card;
   }
   if(!frame||!doc||!card)throw new Error('Master ID Card preview could not be prepared. Please refresh and try again.');
@@ -1990,10 +2015,9 @@ function collageRoleThemeClass(designation){
   if(role.includes('core committee')||role.includes('core member')||role.includes('କୋର କମିଟି')) return 'theme-core-committee';
   return 'theme-member'; // Normal Member gets its own distinct sapphire-blue theme.
 }
-// Safe display-name formatter used by the shared Super Admin master ID-card template.
-// Preserve the member's entered letter case; only trim and normalize extra spaces.
+// Normalize member names safely for the shared master ID-card template.
 function formatMemberDisplayName(value){
-  const name=String(value ?? '').replace(/\\s+/g,' ').trim();
+  const name=String(value ?? '').replace(/\s+/g,' ').trim();
   return name || 'Member';
 }
 
